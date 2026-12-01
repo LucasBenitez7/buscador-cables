@@ -5,7 +5,7 @@ import {
   drawingAccessCookie,
   hasDrawingAccess,
 } from "@/server/drawings/access";
-import { isDrawingDescriptor, readDrawingFile } from "@/server/drawings/store";
+import { drawingCacheControl, isDrawingDescriptor, readDrawingFile } from "@/server/drawings/store";
 import { getCurrentUser } from "@/server/session";
 
 type Params = Promise<{ path: string[] }>;
@@ -15,9 +15,9 @@ type Params = Promise<{ path: string[] }>;
  *
  * - The descriptor of a sheet always checks the session and hands out a short signed pass;
  *   its tiles only check the pass, without a database query each (revisión F7.5, M2).
- * - `private, no-cache` + `ETag`: the browser keeps them but asks every time, and the server
- *   checks the access before answering 304. After signing out on a shared tablet the tiles
- *   seen are not served from the cache (M4). Never in a shared cache (`private`).
+ * - The descriptor asks every time (`no-cache` + `ETag`, 304 only after checking the session);
+ *   the tiles stay a day in the browser, which forgets them on sign-out (M4, see
+ *   `drawingCacheControl`). Never in a shared cache (`private`).
  */
 export async function GET(request: NextRequest, { params }: { params: Params }) {
   const segments = (await params).path;
@@ -32,7 +32,7 @@ export async function GET(request: NextRequest, { params }: { params: Params }) 
   }
 
   const headers = {
-    "Cache-Control": "private, no-cache",
+    "Cache-Control": drawingCacheControl(segments),
     ETag: file.etag,
     "X-Content-Type-Options": "nosniff",
   };

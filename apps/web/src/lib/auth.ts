@@ -163,6 +163,9 @@ export const auth = betterAuth({
         // la sesión.
         const { name, value, ...options } = drawingAccessCookie("", 0);
         ctx.setCookie(name, value, options);
+        // Y las teselas que el navegador guarda un día (`drawingCacheControl`): en una tableta
+        // compartida, quien entre después no las ve desde la caché (revisión F7.5, M4).
+        ctx.setHeader("Clear-Site-Data", '"cache"');
         return;
       }
       if (ctx.path === CHANGE_PASSWORD_PATH) {

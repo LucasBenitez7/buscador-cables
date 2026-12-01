@@ -6,7 +6,13 @@ import { NextRequest } from "next/server";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { GET } from "@/app/api/drawings/[...path]/route";
 import { DRAWING_ACCESS_SECONDS, createDrawingAccess, hasDrawingAccess } from "./access";
-import { drawingFilePath, drawingsDir, hasDrawingImage, readDrawingFile } from "./store";
+import {
+  TILE_MAX_AGE_SECONDS,
+  drawingFilePath,
+  drawingsDir,
+  hasDrawingImage,
+  readDrawingFile,
+} from "./store";
 
 const { currentUser } = vi.hoisted(() => ({ currentUser: vi.fn() }));
 vi.mock("@/server/session", () => ({ getCurrentUser: currentUser }));
@@ -112,8 +118,20 @@ describe("GET /api/drawings", () => {
 
     expect(response.status).toBe(200);
     expect(response.headers.get("Content-Type")).toBe("image/webp");
-    expect(response.headers.get("Cache-Control")).toBe("private, no-cache");
+    expect(response.headers.get("Cache-Control")).toMatch(/^private,/);
     expect((await get(["manifest.json"])).status).toBe(404);
+  });
+
+  // Cada tesela era una función de Vercel en cada movimiento del plano: casi la mitad de la CPU.
+  it("lets the browser keep the tiles a day, but asks every time for the sheet", async () => {
+    currentUser.mockResolvedValue({ id: "u1", role: "VIEWER" });
+
+    const tile = await get(TILE);
+    const descriptor = await get(["EJ-ELE-DRW-0024_02.dzi"]);
+
+    expect(tile.headers.get("Cache-Control")).toBe(`private, max-age=${TILE_MAX_AGE_SECONDS}`);
+    expect(TILE_MAX_AGE_SECONDS).toBe(24 * 60 * 60);
+    expect(descriptor.headers.get("Cache-Control")).toBe("private, no-cache");
   });
 
   // Revisión F7.5, M2: cada tesela consultaba la sesión en la base de datos.
@@ -161,19 +179,21 @@ describe("GET /api/drawings", () => {
     }
   });
 
-  // Revisión F7.5, M4: con `max-age=3600` el navegador las servía sin preguntar tras cerrar sesión.
+  // Revisión F7.5, M4: tras cerrar sesión, una hoja no se abre desde la caché del navegador.
   it("answers 304 to a revalidation, and only after checking the access", async () => {
-    currentUser.mockResolvedValue({ id: "u1", role: "VIEWER" });
-    const first = await get(TILE);
-    const etag = first.headers.get("ETag")!;
-    expect(etag).toMatch(/^"[\w-]+"$/);
+    for (const segments of [["EJ-ELE-DRW-0024_02.dzi"], TILE]) {
+      currentUser.mockResolvedValue({ id: "u1", role: "VIEWER" });
+      const first = await get(segments);
+      const etag = first.headers.get("ETag")!;
+      expect(etag).toMatch(/^"[\w-]+"$/);
 
-    const again = await get(TILE, { "If-None-Match": etag });
-    expect(again.status).toBe(304);
-    expect(again.headers.get("ETag")).toBe(etag);
+      const again = await get(segments, { "If-None-Match": etag });
+      expect(again.status).toBe(304);
+      expect(again.headers.get("ETag")).toBe(etag);
 
-    currentUser.mockResolvedValue(null);
-    expect((await get(TILE, { "If-None-Match": etag })).status).toBe(401);
+      currentUser.mockResolvedValue(null);
+      expect((await get(segments, { "If-None-Match": etag })).status).toBe(401);
+    }
   });
 });
 

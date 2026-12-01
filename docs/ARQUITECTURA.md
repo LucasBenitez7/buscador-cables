@@ -284,8 +284,11 @@ Añadido el 2026-11-13 para cargar los listados y planos del proyecto (estructur
   dos formas de ruta. El descriptor (`.dzi`) siempre comprueba la sesión y deja una cookie
   firmada de 10 minutos (`drawing_access`, `HttpOnly`, solo para `/api/drawings`, se borra al
   cerrar sesión); las teselas solo comprueban esa firma, sin consultar la base cada una
-  (`server/drawings/access.ts`). Todo va con `Cache-Control: private, no-cache` y `ETag`: el
-  navegador las guarda pero pregunta siempre, y el 304 llega después de comprobar el acceso.
+  (`server/drawings/access.ts`). Todo va `private` y con `ETag`, y el 304 llega después de
+  comprobar el acceso. El descriptor y la imagen de un cable van con `no-cache` (el navegador
+  pregunta siempre); las teselas, con `max-age` de un día, porque cada una era una función de
+  Vercel en cada movimiento del plano y se llevaban casi la mitad de la CPU. Al cerrar sesión,
+  la respuesta lleva `Clear-Site-Data: "cache"` y el navegador las olvida.
   Si hay hojas cargadas sin imagen, el inicio del administrador lo avisa.
 - El visor es OpenSeadragon (BSD), cargado solo en el navegador: zoom con rueda, dos dedos o
   teclado (flechas, + y −, 0; sin girar ni voltear), pantalla completa y marcas superpuestas
