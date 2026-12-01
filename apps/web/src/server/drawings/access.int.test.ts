@@ -19,5 +19,7 @@ describe("sign-out", () => {
     const cookies = response.headers.getSetCookie().join("\n");
     expect(cookies).toMatch(/drawing_access=;[^\n]*Max-Age=0/i);
     expect(cookies).toMatch(/drawing_access=;[^\n]*Path=\/api\/drawings/i);
+    // Las teselas se quedan un día en el navegador: al salir, las borra (revisión F7.5, M4).
+    expect(response.headers.get("Clear-Site-Data")).toBe('"cache"');
   });
 });

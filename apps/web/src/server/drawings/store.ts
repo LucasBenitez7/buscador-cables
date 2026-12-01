@@ -113,6 +113,20 @@ export type DrawingFile = {
  */
 export const isDrawingDescriptor = (segments: readonly string[]): boolean => segments.length === 1;
 
+/** How long the browser keeps a tile without asking again (a working day). */
+export const TILE_MAX_AGE_SECONDS = 24 * 60 * 60;
+
+/**
+ * `Cache-Control` of a drawing file, always `private` (never in a shared cache):
+ * - a descriptor or the image of a cable page, `no-cache`: the browser asks every time and
+ *   the server checks the session before answering 304, so no sheet opens without one;
+ * - a tile, kept a day: moving or zooming a sheet asks for dozens of them, and each was a
+ *   Vercel Function (most of the CPU of the app). Signing out clears them from the browser
+ *   (`Clear-Site-Data` in `lib/auth.ts`).
+ */
+export const drawingCacheControl = (segments: readonly string[]): string =>
+  isDrawingDescriptor(segments) ? "private, no-cache" : `private, max-age=${TILE_MAX_AGE_SECONDS}`;
+
 /**
  * The relative path of a tile or descriptor from the URL segments, or null for anything else.
  * Only three shapes are accepted, so a URL can never reach a file outside the drawings: a
