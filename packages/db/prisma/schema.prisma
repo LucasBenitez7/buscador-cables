@@ -91,6 +91,8 @@ model User {
   decidedDiscrepancies CableDiscrepancy[]    @relation("DiscrepancyDecidedBy")
   // Guardados (fase 16): sus carpetas.
   savedFolders         SavedFolder[]
+  // Historial de búsquedas: lo último que buscó en cada buscador.
+  searchHistory        SearchHistory[]
 
   @@map("user")
 }
@@ -952,4 +954,29 @@ model SavedItem {
   @@unique([folderId, kind, key])
   @@index([kind, key])
   @@map("saved_item")
+}
+
+/// Buscador en el que se buscó algo: cada uno tiene su propio historial.
+enum SearchScope {
+  HOME
+  CABLES
+  TRAYS
+  EQUIPMENT
+  REELS
+  LOCATIONS
+}
+
+/// Lo último que buscó cada persona en cada buscador, como el historial de YouTube: el texto,
+/// una sola vez (sin distinguir mayúsculas) y con la fecha de la última vez. Se guardan pocos y
+/// se borra con la cuenta. Nadie más lo ve.
+model SearchHistory {
+  id         String      @id @default(cuid())
+  userId     String
+  user       User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  scope      SearchScope
+  query      String
+  searchedAt DateTime    @default(now())
+
+  @@index([userId, scope, searchedAt])
+  @@map("search_history")
 }
