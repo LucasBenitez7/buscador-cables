@@ -1155,6 +1155,13 @@ Decisiones:
       «Excel» (no se sube cada día), entre «Metros» y «Actividad». Con la fila más corta, los
       botones van más separados y la cabecera sigue alineada con el contenido.
 
+## Solicitudes de cuenta (2026-12-02, `feat/account-requests`)
+
+- [x] El punto de «Usuarios» en el menú y el aviso del inicio solo cuentan las solicitudes
+      nuevas desde que se abrió «Usuarios» (`accountsSeenAt`, aparte de las discrepancias).
+- [x] Una solicitud se puede ignorar (sigue aprobable) o bloquear (no entra ni vuelve a pedir
+      cuenta); desbloquear la deja pendiente. Cada cosa queda en el historial y tiene su filtro.
+
 ---
 
 ## Entornos
