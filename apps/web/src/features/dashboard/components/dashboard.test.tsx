@@ -204,7 +204,7 @@ describe("Dashboard", () => {
       />,
     );
 
-    expect(screen.getByText("2 cuentas pendientes")).toBeInTheDocument();
+    expect(screen.getByText("2 cuentas nuevas pendientes")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Revisar cuentas" })).toHaveAttribute(
       "href",
       "/admin/users",

@@ -1,14 +1,20 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { UserRow } from "@/server/users/service";
 import { UsersTable } from "./users-table";
 
-const { changeRoleAction, setUserActiveAction } = vi.hoisted(() => ({
+const { changeRoleAction, setUserActiveAction, decideAccountRequestAction } = vi.hoisted(() => ({
   changeRoleAction: vi.fn(),
   setUserActiveAction: vi.fn(),
+  decideAccountRequestAction: vi.fn(),
 }));
 
-vi.mock("@/features/users/actions", () => ({ changeRoleAction, setUserActiveAction }));
+vi.mock("@/features/users/actions", () => ({
+  changeRoleAction,
+  setUserActiveAction,
+  decideAccountRequestAction,
+  markAccountsSeenAction: vi.fn(),
+}));
 
 const roles = [
   { id: "ADMIN", name: "Administrador", description: null },
@@ -26,7 +32,7 @@ const technician: UserRow = {
   roleName: "Técnico",
   extras: [],
   active: true,
-  pending: false,
+  request: null,
   createdAt: new Date("2026-11-01T00:00:00Z"),
 };
 
@@ -39,6 +45,7 @@ describe("UsersTable", () => {
   beforeEach(() => {
     changeRoleAction.mockReset();
     setUserActiveAction.mockReset();
+    decideAccountRequestAction.mockReset();
   });
 
   it("sends the new role to the server", async () => {
@@ -70,7 +77,7 @@ describe("UsersTable", () => {
     setUserActiveAction.mockResolvedValue({ ok: true, message: "Cuenta aprobada." });
     render(
       <UsersTable
-        users={[{ ...technician, role: "VIEWER", active: false, pending: true }]}
+        users={[{ ...technician, role: "VIEWER", active: false, request: "pending" as const }]}
         currentUserId="u1"
         roles={roles}
       />,
@@ -89,7 +96,7 @@ describe("UsersTable", () => {
     setUserActiveAction.mockResolvedValue({ ok: true, message: "Cuenta aprobada." });
     render(
       <UsersTable
-        users={[{ ...technician, role: "VIEWER", active: false, pending: true }]}
+        users={[{ ...technician, role: "VIEWER", active: false, request: "pending" as const }]}
         currentUserId="u1"
         roles={roles}
       />,
@@ -105,6 +112,73 @@ describe("UsersTable", () => {
     await screen.findByText("Cuenta aprobada.");
     const formData = setUserActiveAction.mock.calls[0]?.[0] as FormData;
     expect(formData.get("role")).toBe("TECHNICIAN");
+  });
+
+  // Una solicitud que no se va a aprobar ya no se queda avisando: se ignora o se bloquea.
+  it("ignores or blocks a pending request from its menu", async () => {
+    decideAccountRequestAction.mockResolvedValue({ ok: true, message: "Solicitud ignorada." });
+    render(
+      <UsersTable
+        users={[{ ...technician, role: "VIEWER", active: false, request: "pending" as const }]}
+        currentUserId="u1"
+        roles={roles}
+      />,
+    );
+
+    fireEvent.keyDown(
+      screen.getByRole("button", { name: "Más acciones con la solicitud de Ana Pérez" }),
+      { key: "Enter" },
+    );
+    const menu = await screen.findByRole("menu");
+    expect(within(menu).getByRole("menuitem", { name: "Bloquear" })).toBeInTheDocument();
+    fireEvent.click(within(menu).getByRole("menuitem", { name: "Ignorar solicitud" }));
+
+    await screen.findByText("Solicitud ignorada.");
+    const formData = decideAccountRequestAction.mock.calls[0]?.[0] as FormData;
+    expect(Object.fromEntries(formData)).toEqual({ userId: "u2", decision: "ignore" });
+  });
+
+  it("still approves an ignored request, and only offers to block it", async () => {
+    render(
+      <UsersTable
+        users={[{ ...technician, role: "VIEWER", active: false, request: "ignored" as const }]}
+        currentUserId="u1"
+        roles={roles}
+      />,
+    );
+
+    expect(screen.getByText("Solicitud ignorada")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Aprobar como Consulta" })).toBeInTheDocument();
+    fireEvent.keyDown(
+      screen.getByRole("button", { name: "Más acciones con la solicitud de Ana Pérez" }),
+      { key: "Enter" },
+    );
+    const menu = await screen.findByRole("menu");
+    expect(
+      within(menu)
+        .getAllByRole("menuitem")
+        .map((item) => item.textContent),
+    ).toEqual(["Bloquear"]);
+  });
+
+  it("only unblocks a blocked request", async () => {
+    decideAccountRequestAction.mockResolvedValue({ ok: true, message: "Desbloqueada." });
+    render(
+      <UsersTable
+        users={[{ ...technician, role: "VIEWER", active: false, request: "blocked" as const }]}
+        currentUserId="u1"
+        roles={roles}
+      />,
+    );
+
+    expect(screen.getByText("Solicitud bloqueada")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Aprobar/ })).toBeNull();
+    expect(screen.queryByRole("combobox")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Desbloquear" }));
+
+    await screen.findByText("Desbloqueada.");
+    const formData = decideAccountRequestAction.mock.calls[0]?.[0] as FormData;
+    expect(Object.fromEntries(formData)).toEqual({ userId: "u2", decision: "unblock" });
   });
 
   it("offers to reactivate an account that was deactivated", () => {

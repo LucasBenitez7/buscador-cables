@@ -69,7 +69,7 @@ export function Dashboard({ data }: { data: DashboardData }) {
           <p>
             <span className="text-warning font-semibold">
               {admin.pendingAccounts}{" "}
-              {admin.pendingAccounts === 1 ? "cuenta pendiente" : "cuentas pendientes"}
+              {admin.pendingAccounts === 1 ? "cuenta nueva pendiente" : "cuentas nuevas pendientes"}
             </span>{" "}
             de aprobar. No pueden entrar hasta que las apruebes.
           </p>

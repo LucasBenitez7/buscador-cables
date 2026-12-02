@@ -10,6 +10,8 @@ import {
   validateActiveChange,
   validateCreateUser,
   validateRoleChange,
+  accountRequestOf,
+  type AccountRequest,
   type ChangeOwnNameInput,
   type ChangeRoleInput,
   type CreateUserInput,
@@ -21,6 +23,7 @@ import { listActivity, madridDayStart, nextDay } from "@/server/activity/service
 import type { AccountChange } from "@/server/account-notifications";
 import { isUniqueViolation } from "@/server/prisma-errors";
 import type { CurrentUser } from "@/server/session";
+import { BLOCKED_REQUEST, IGNORED_REQUEST, PENDING_REQUEST } from "@/server/users/requests";
 
 export type UserRow = {
   id: string;
@@ -32,8 +35,8 @@ export type UserRow = {
   /** Permissions this person has besides their role's (fase 12). */
   extras: string[];
   active: boolean;
-  /** Self-registered and waiting for an administrator: never approved yet. */
-  pending: boolean;
+  /** Self-registered and never approved: pending, ignored or blocked. Null otherwise. */
+  request: AccountRequest | null;
   createdAt: Date;
 };
 
@@ -48,6 +51,8 @@ const USER_SELECT = {
   role: true,
   active: true,
   approvedAt: true,
+  ignoredAt: true,
+  blockedAt: true,
   createdAt: true,
   roleInfo: { select: { name: true } },
   permissionGrants: { select: { permission: true }, orderBy: { permission: "asc" } },
@@ -55,11 +60,18 @@ const USER_SELECT = {
 
 type SelectedUser = Prisma.UserGetPayload<{ select: typeof USER_SELECT }>;
 
-const toRow = ({ approvedAt, roleInfo, permissionGrants, ...user }: SelectedUser): UserRow => ({
+const toRow = ({
+  approvedAt,
+  ignoredAt,
+  blockedAt,
+  roleInfo,
+  permissionGrants,
+  ...user
+}: SelectedUser): UserRow => ({
   ...user,
   roleName: roleInfo.name,
   extras: permissionGrants.map((grant) => grant.permission),
-  pending: !user.active && approvedAt === null,
+  request: accountRequestOf({ active: user.active, approvedAt, ignoredAt, blockedAt }),
 });
 
 /** Accounts waiting for approval first (they need an answer), then active ones, by name. */
@@ -69,12 +81,8 @@ export async function listUsers(): Promise<UserRow[]> {
     orderBy: [{ active: "desc" }, { name: "asc" }],
   });
   const rows = users.map(toRow);
-  return [...rows.filter((user) => user.pending), ...rows.filter((user) => !user.pending)];
-}
-
-/** Self-registered accounts never approved: what the administrators have to answer. */
-export async function countPendingAccounts(): Promise<number> {
-  return prisma.user.count({ where: { active: false, approvedAt: null } });
+  const waiting = (user: UserRow) => user.request === "pending";
+  return [...rows.filter(waiting), ...rows.filter((user) => !waiting(user))];
 }
 
 type Transaction = Prisma.TransactionClient;
@@ -210,7 +218,16 @@ export async function setUserActive(
     const otherActiveAdmins = await countOtherActiveAdmins(tx, input.userId);
     const target = await tx.user.findUnique({
       where: { id: input.userId },
-      select: { id: true, role: true, name: true, email: true, approvedAt: true },
+      select: {
+        id: true,
+        role: true,
+        name: true,
+        email: true,
+        active: true,
+        approvedAt: true,
+        ignoredAt: true,
+        blockedAt: true,
+      },
     });
     if (!target) {
       throw new UserServiceError("El usuario no existe.");
@@ -223,6 +240,7 @@ export async function setUserActive(
       targetRole: target.role,
       active: input.active,
       otherActiveAdmins,
+      request: accountRequestOf(target),
     });
     if (error) {
       throw new UserServiceError(error);
@@ -234,7 +252,12 @@ export async function setUserActive(
     if (role !== target.role) await requireRole(tx, role);
     await tx.user.update({
       where: { id: target.id },
-      data: { active: input.active, role, ...(approving ? { approvedAt: new Date() } : {}) },
+      data: {
+        active: input.active,
+        role,
+        // Una solicitud ignorada también se aprueba: deja de estarlo.
+        ...(approving ? { approvedAt: new Date(), ignoredAt: null } : {}),
+      },
     });
     const action: UserEventAction = approving
       ? "APPROVED"
@@ -376,8 +399,14 @@ const pageOf = (total: number, size: number, requested = 1) => {
   return { pageCount, page: Math.min(requested, Math.max(pageCount, 1)) };
 };
 
-/** Never approved and not active: waiting for an administrator. */
-const PENDING: Prisma.UserWhereInput = { active: false, approvedAt: null };
+/** The users page filters by state; the never approved ones, by their request. */
+const STATUS_WHERE: Record<NonNullable<UserListSearch["status"]>, Prisma.UserWhereInput> = {
+  pending: PENDING_REQUEST,
+  ignored: IGNORED_REQUEST,
+  blocked: BLOCKED_REQUEST,
+  active: { active: true },
+  inactive: { active: false, approvedAt: { not: null } },
+};
 
 /**
  * Accounts with the filters and order of the users page, a page at a time. "Pendientes
@@ -394,10 +423,8 @@ export async function searchUsers(search: UserListSearch): Promise<Paged<UserRow
         }
       : {}),
     ...(search.role ? { role: search.role } : {}),
-    ...(search.status === "pending" ? PENDING : {}),
-    ...(search.status === "active" ? { active: true } : {}),
-    ...(search.status === "inactive" ? { active: false, approvedAt: { not: null } } : {}),
   };
+  if (search.status) where.AND = [STATUS_WHERE[search.status]];
   const total = await prisma.user.count({ where });
   const { page, pageCount } = pageOf(total, USERS_PAGE_SIZE, search.page);
   const skip = (page - 1) * USERS_PAGE_SIZE;
@@ -424,8 +451,8 @@ export async function searchUsers(search: UserListSearch): Promise<Paged<UserRow
 
   // Pending first, then the others (active before deactivated), by name: two queries, one
   // page cut across both.
-  const pendingWhere = { AND: [where, PENDING] };
-  const otherWhere = { AND: [where, { NOT: PENDING }] };
+  const pendingWhere = { AND: [where, PENDING_REQUEST] };
+  const otherWhere = { AND: [where, { NOT: PENDING_REQUEST }] };
   const pendingTotal = await prisma.user.count({ where: pendingWhere });
   const pending = await prisma.user.findMany({
     where: pendingWhere,
@@ -482,8 +509,8 @@ export async function listUserOptions(): Promise<{ id: string; label: string }[]
 
 export type UserProfile = {
   active: boolean;
-  /** Self-registered and waiting for an administrator. */
-  pending: boolean;
+  /** Self-registered and never approved: pending, ignored or blocked. Null otherwise. */
+  request: AccountRequest | null;
   createdAt: Date;
   /** Their field actions, counted like «Actividad» counts them, and the latest one. */
   activity: { total: number; lastAt: Date | null };
@@ -497,7 +524,7 @@ export const PROFILE_EVENTS = 5;
 export async function getUserProfile(userId: string): Promise<UserProfile | null> {
   const user = await prisma.user.findUnique({
     where: { id: userId },
-    select: { active: true, approvedAt: true, createdAt: true },
+    select: { active: true, approvedAt: true, ignoredAt: true, blockedAt: true, createdAt: true },
   });
   if (!user) return null;
   const [activity, events] = await Promise.all([
@@ -506,7 +533,7 @@ export async function getUserProfile(userId: string): Promise<UserProfile | null
   ]);
   return {
     active: user.active,
-    pending: !user.active && user.approvedAt === null,
+    request: accountRequestOf(user),
     createdAt: user.createdAt,
     activity: { total: activity.total, lastAt: activity.entries[0]?.at ?? null },
     events: events.rows.slice(0, PROFILE_EVENTS),

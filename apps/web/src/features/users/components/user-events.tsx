@@ -50,6 +50,12 @@ export function describeUserEvent(event: UserEventRow): string {
       return `${event.actor} borró el rol ${event.details?.role ?? ""}`;
     case "NAME_CHANGED":
       return `${target} cambió su nombre de «${event.details?.from ?? ""}» a «${event.details?.to ?? ""}»`;
+    case "REQUEST_IGNORED":
+      return `${event.actor} ignoró la solicitud de ${target}`;
+    case "REQUEST_BLOCKED":
+      return `${event.actor} bloqueó la solicitud de ${target}`;
+    case "REQUEST_UNBLOCKED":
+      return `${event.actor} desbloqueó la solicitud de ${target}`;
   }
 }
 

@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { PERMISSION_LABELS, hasPermission } from "@cables/shared";
 import { Section } from "@/components/detail";
 import { GrantsEditor } from "@/features/roles/components/grants-editor";
+import { accountStatus } from "@/features/users/account-status";
 import { UserEventList } from "@/features/users/components/user-events";
 import { INLINE_LINK } from "@/lib/links";
 import { getUserPermissions } from "@/server/roles/service";
@@ -36,6 +37,7 @@ export default async function UserPage({ params }: { params: Params }) {
   if (!/^[A-Za-z0-9_-]{1,64}$/.test(id)) notFound();
   const [person, profile] = await Promise.all([getUserPermissions(id), getUserProfile(id)]);
   if (!person || !profile) notFound();
+  const status = accountStatus(profile);
   const canEditGrants = hasPermission(current, "role:manage");
 
   return (
@@ -49,21 +51,7 @@ export default async function UserPage({ params }: { params: Params }) {
         </p>
         <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
           <h1 className="text-2xl font-semibold tracking-tight">{person.name}</h1>
-          <span
-            className={
-              profile.active
-                ? "text-success text-sm"
-                : profile.pending
-                  ? "text-warning text-sm"
-                  : "text-muted-foreground text-sm"
-            }
-          >
-            {profile.active
-              ? "Activo"
-              : profile.pending
-                ? "Pendiente de aprobación"
-                : "Desactivado"}
-          </span>
+          <span className={`${status.tone} text-sm`}>{status.label}</span>
         </div>
         <p className="text-muted-foreground text-sm">
           {person.email} · Rol{" "}

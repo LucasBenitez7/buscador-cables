@@ -159,6 +159,8 @@ export type ActiveChange = ActorContext & {
   targetRole: string;
   active: boolean;
   otherActiveAdmins: number;
+  /** The request of the target, when it was never approved. */
+  request?: AccountRequest | null;
 };
 
 export function validateActiveChange(change: ActiveChange): string | null {
@@ -168,6 +170,75 @@ export function validateActiveChange(change: ActiveChange): string | null {
   }
   if (!change.active && change.targetRole === ADMIN_ROLE && change.otherActiveAdmins < 1) {
     return "Debe quedar al menos un administrador activo.";
+  }
+  if (change.active && change.request === "blocked") {
+    return "La solicitud está bloqueada: desbloquéala antes de aprobarla.";
+  }
+  return null;
+}
+
+// ---------------------------------------------------------------------------
+// Account requests: self-registered accounts never approved
+// ---------------------------------------------------------------------------
+
+/**
+ * Where a self-registered account that was never approved stands:
+ * - `pending`: waiting for an administrator; the menu and the home page warn about new ones;
+ * - `ignored`: put aside without an answer; no warning, but it can still be approved;
+ * - `blocked`: it cannot sign in, and it does not warn again until it is unblocked.
+ */
+export const ACCOUNT_REQUESTS = ["pending", "ignored", "blocked"] as const;
+export type AccountRequest = (typeof ACCOUNT_REQUESTS)[number];
+
+export const ACCOUNT_REQUEST_LABELS: Record<AccountRequest, string> = {
+  pending: "Pendiente de aprobación",
+  ignored: "Solicitud ignorada",
+  blocked: "Solicitud bloqueada",
+};
+
+export type AccountRequestFields = {
+  active: boolean;
+  approvedAt: Date | null;
+  ignoredAt: Date | null;
+  blockedAt: Date | null;
+};
+
+/** The request of an account, or null when it was approved at some point (or is active). */
+export function accountRequestOf(user: AccountRequestFields): AccountRequest | null {
+  if (user.active || user.approvedAt !== null) return null;
+  if (user.blockedAt) return "blocked";
+  if (user.ignoredAt) return "ignored";
+  return "pending";
+}
+
+/** What an administrator can do with a request besides approving it. */
+export const REQUEST_DECISIONS = ["ignore", "block", "unblock"] as const;
+export type RequestDecision = (typeof REQUEST_DECISIONS)[number];
+
+export const requestDecisionSchema = z.object({
+  userId: z.string().min(1),
+  decision: z.enum(REQUEST_DECISIONS),
+});
+export type RequestDecisionInput = z.infer<typeof requestDecisionSchema>;
+
+/** From which state each decision can be taken. */
+const DECISION_FROM: Record<RequestDecision, readonly AccountRequest[]> = {
+  ignore: ["pending"],
+  block: ["pending", "ignored"],
+  unblock: ["blocked"],
+};
+
+export function validateRequestDecision(
+  change: ActorContext & { request: AccountRequest | null; decision: RequestDecision },
+): string | null {
+  if (!hasPermission(change.actor, "user:manage")) return NOT_ALLOWED;
+  if (change.request === null) return "Esa cuenta ya no es una solicitud sin aprobar.";
+  if (!DECISION_FROM[change.decision].includes(change.request)) {
+    return change.decision === "unblock"
+      ? "Esa solicitud no está bloqueada."
+      : change.decision === "ignore"
+        ? "Solo se ignora una solicitud pendiente."
+        : "Esa solicitud ya está bloqueada.";
   }
   return null;
 }

@@ -1,7 +1,12 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { changeRoleSchema, createUserSchema, setUserActiveSchema } from "@cables/shared";
+import {
+  changeRoleSchema,
+  createUserSchema,
+  requestDecisionSchema,
+  setUserActiveSchema,
+} from "@cables/shared";
 import { firstIssue, formValue, type ActionResult } from "@/lib/action-result";
 import { notifyAccountChange } from "@/server/account-notifications";
 import { authorize } from "@/server/session";
@@ -12,13 +17,18 @@ import {
   setUserActive,
 } from "@/server/users/service";
 import { logError } from "@/server/log";
+import {
+  AccountRequestError,
+  decideAccountRequest,
+  markAccountsSeen,
+} from "@/server/users/requests";
 
 export type { ActionResult } from "@/lib/action-result";
 
 const USERS_PATH = "/admin/users";
 
 function fail(error: unknown): ActionResult {
-  if (error instanceof UserServiceError) {
+  if (error instanceof UserServiceError || error instanceof AccountRequestError) {
     return { ok: false, message: error.message };
   }
   logError("users", "Error en la gestión de usuarios", error);
@@ -119,4 +129,41 @@ export async function setUserActiveAction(formData: FormData): Promise<ActionRes
   } catch (error) {
     return fail(error);
   }
+}
+
+/** Ignores, blocks or unblocks a request. The person gets no email: nothing changes for them. */
+export async function decideAccountRequestAction(formData: FormData): Promise<ActionResult> {
+  const auth = await authorize("user:manage");
+  if (!auth.ok) {
+    return auth;
+  }
+
+  const parsed = requestDecisionSchema.safeParse({
+    userId: formValue(formData, "userId"),
+    decision: formValue(formData, "decision"),
+  });
+  if (!parsed.success) {
+    return { ok: false, message: "Datos no válidos." };
+  }
+
+  try {
+    await decideAccountRequest(auth.user, parsed.data);
+    // También el menú y el inicio: una solicitud que deja de estar pendiente deja de avisar.
+    revalidatePath("/", "layout");
+    const messages = {
+      ignore: "Solicitud ignorada. Sigue en «Solicitudes ignoradas» por si la apruebas.",
+      block: "Solicitud bloqueada: no puede entrar ni volver a pedir cuenta con ese correo.",
+      unblock: "Solicitud desbloqueada: vuelve a estar pendiente de aprobación.",
+    } as const;
+    return { ok: true, message: messages[parsed.data.decision] };
+  } catch (error) {
+    return fail(error);
+  }
+}
+
+/** Opening «Usuarios»: the menu and the home page stop warning about the requests there. */
+export async function markAccountsSeenAction(): Promise<void> {
+  const auth = await authorize("user:manage");
+  if (!auth.ok) return;
+  if (await markAccountsSeen(auth.user.id)) revalidatePath("/", "layout");
 }
