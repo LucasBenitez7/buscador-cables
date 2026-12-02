@@ -396,6 +396,15 @@ Añadido el 2026-11-13 para cargar los listados y planos del proyecto (estructur
   (`kind` + `key`: id del cable, código de la bandeja o del equipo; una vez por carpeta).
   Todo pasa por `server/saved/service.ts`, que filtra siempre por `userId`: no hay permiso
   propio, basta la sesión.
+- **Historial de búsquedas** (2026-12-02): tabla `SearchHistory` (persona, buscador
+  `SearchScope`, texto, fecha). Cada buscador (inicio, cables, bandejas, equipos, bobinas y
+  ubicaciones) guarda las últimas `SEARCH_HISTORY_KEEP` búsquedas de cada persona, una vez cada
+  texto sin distinguir mayúsculas, y se borran con la cuenta. `SearchHistoryInput` las enseña
+  bajo el buscador al tocarlo, filtradas por lo escrito (`matchSearchHistory`): tocar una la
+  busca, la flecha la pone en el buscador sin buscar y la ✕ la quita. Se piden la primera vez que
+  se toca el buscador, no con la página, y se guardan al enviar su formulario. Están en la cuenta
+  y no en el navegador: se ven en cualquier dispositivo, y en una tableta compartida cada uno
+  ve solo las suyas.
 
 ### Interfaz y metros (fase 17)
 
