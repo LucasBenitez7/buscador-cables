@@ -27,3 +27,4 @@ export * from "./reels";
 export * from "./excel-import";
 export * from "./saved";
 export * from "./text";
+export * from "./search-history";

@@ -27,7 +27,7 @@ describe("assertAccountActive", () => {
     await expect(assertAccountActive("u1")).resolves.toBeUndefined();
     expect(findUnique).toHaveBeenCalledWith({
       where: { id: "u1" },
-      select: { active: true, approvedAt: true },
+      select: { active: true, approvedAt: true, blockedAt: true },
     });
   });
 
@@ -49,6 +49,17 @@ describe("assertAccountActive", () => {
     expect(error).toBeInstanceOf(APIError);
     expect((error as APIError).status).toBe("FORBIDDEN");
     expect((error as APIError).body?.code).toBe(AUTH_ERROR_CODES.ACCOUNT_PENDING);
+  });
+
+  // Una solicitud ignorada sigue «pendiente» para su dueño; una bloqueada ya no entra.
+  it("keeps an ignored request pending, and a blocked one without access", async () => {
+    findUnique.mockResolvedValue({ active: false, approvedAt: null, blockedAt: null });
+    const ignored = await assertAccountActive("u1").catch((reason: unknown) => reason);
+    expect((ignored as APIError).body?.code).toBe(AUTH_ERROR_CODES.ACCOUNT_PENDING);
+
+    findUnique.mockResolvedValue({ active: false, approvedAt: null, blockedAt: new Date() });
+    const blocked = await assertAccountActive("u1").catch((reason: unknown) => reason);
+    expect((blocked as APIError).body?.code).toBe(AUTH_ERROR_CODES.ACCOUNT_DISABLED);
   });
 
   it("rejects accounts that no longer exist", async () => {

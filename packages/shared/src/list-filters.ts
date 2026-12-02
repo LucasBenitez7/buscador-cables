@@ -41,9 +41,11 @@ export function listQuery(
 // Accounts (Usuarios)
 // ---------------------------------------------------------------------------
 
-export const USER_STATUSES = ["pending", "active", "inactive"] as const;
+export const USER_STATUSES = ["pending", "ignored", "blocked", "active", "inactive"] as const;
 export const USER_STATUS_LABELS: Record<(typeof USER_STATUSES)[number], string> = {
   pending: "Pendientes de aprobar",
+  ignored: "Solicitudes ignoradas",
+  blocked: "Solicitudes bloqueadas",
   active: "Activas",
   inactive: "Desactivadas",
 };
@@ -87,6 +89,9 @@ export const USER_EVENT_ACTIONS = [
   "ROLE_UPDATED",
   "ROLE_DELETED",
   "NAME_CHANGED",
+  "REQUEST_IGNORED",
+  "REQUEST_BLOCKED",
+  "REQUEST_UNBLOCKED",
 ] as const;
 export type UserEventActionName = (typeof USER_EVENT_ACTIONS)[number];
 
@@ -101,6 +106,9 @@ export const USER_EVENT_ACTION_LABELS: Record<UserEventActionName, string> = {
   ROLE_UPDATED: "Rol editado",
   ROLE_DELETED: "Rol borrado",
   NAME_CHANGED: "Cambio de nombre",
+  REQUEST_IGNORED: "Solicitud ignorada",
+  REQUEST_BLOCKED: "Solicitud bloqueada",
+  REQUEST_UNBLOCKED: "Solicitud desbloqueada",
 };
 
 export const DATE_SORTS = ["newest", "oldest"] as const;

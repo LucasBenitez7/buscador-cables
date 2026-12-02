@@ -1,11 +1,34 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
 import Link from "next/link";
+import { BanIcon, EyeOffIcon, MoreHorizontalIcon } from "lucide-react";
+import type { RequestDecision } from "@cables/shared";
 import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { NativeSelect } from "@/components/ui/native-select";
-import { changeRoleAction, setUserActiveAction, type ActionResult } from "@/features/users/actions";
+import {
+  changeRoleAction,
+  decideAccountRequestAction,
+  markAccountsSeenAction,
+  setUserActiveAction,
+  type ActionResult,
+} from "@/features/users/actions";
+import { accountStatus } from "@/features/users/account-status";
 import type { UserRow } from "@/server/users/service";
+
+/** Opening «Usuarios»: the menu and the home page stop warning about the requests here. */
+export function MarkAccountsSeen() {
+  useEffect(() => {
+    void markAccountsSeenAction();
+  }, []);
+  return null;
+}
 
 /** A role as the pickers show it (fase 12: roles live in the database). */
 export type RoleOption = { id: string; name: string; description: string | null };
@@ -68,8 +91,13 @@ function UserRowView({
   const manageable = !isSelf;
   const nameOf = (id: string) => roles.find((item) => item.id === id)?.name ?? user.roleName;
   const chosen = roles.find((item) => item.id === role);
-  // Una cuenta nueva: el rol elegido no se guarda hasta aprobarla, y se aprueba con él.
-  const approving = manageable && user.pending;
+  // Una cuenta nueva (pendiente o ignorada): el rol elegido no se guarda hasta aprobarla, y se
+  // aprueba con él. Una bloqueada solo se desbloquea.
+  const approving = manageable && (user.request === "pending" || user.request === "ignored");
+  const blocked = manageable && user.request === "blocked";
+  const status = accountStatus(user);
+  const decide = (decision: RequestDecision) =>
+    run(decideAccountRequestAction, { userId: user.id, decision });
 
   function run(
     action: (formData: FormData) => Promise<ActionResult>,
@@ -118,7 +146,7 @@ function UserRowView({
             quedaba suelto en medio, con el «+N» al otro lado. */}
         <span className="flex flex-col items-end gap-1 md:items-start">
           <span className="inline-flex items-center gap-2">
-            {manageable ? (
+            {manageable && !blocked ? (
               <NativeSelect
                 aria-label={`Rol de ${user.name}`}
                 value={role}
@@ -154,22 +182,46 @@ function UserRowView({
         </span>
       </td>
       <td data-label="Estado" className={CELL}>
-        <span
-          className={
-            user.active ? "text-success" : user.pending ? "text-warning" : "text-muted-foreground"
-          }
-        >
-          {user.active ? "Activo" : user.pending ? "Pendiente de aprobación" : "Desactivado"}
-        </span>
+        <span className={status.tone}>{status.label}</span>
       </td>
       <td className="block pt-2 md:table-cell md:px-4 md:py-3">
         {approving ? (
-          <Button
-            size="sm"
-            disabled={pending}
-            onClick={() => run(setUserActiveAction, { userId: user.id, active: "true", role })}
-          >
-            Aprobar como {nameOf(role)}
+          <span className="flex items-center gap-1">
+            <Button
+              size="sm"
+              disabled={pending}
+              onClick={() => run(setUserActiveAction, { userId: user.id, active: "true", role })}
+            >
+              Aprobar como {nameOf(role)}
+            </Button>
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  disabled={pending}
+                  aria-label={`Más acciones con la solicitud de ${user.name}`}
+                >
+                  <MoreHorizontalIcon aria-hidden />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent>
+                {user.request === "pending" ? (
+                  <DropdownMenuItem onSelect={() => decide("ignore")}>
+                    <EyeOffIcon aria-hidden />
+                    Ignorar solicitud
+                  </DropdownMenuItem>
+                ) : null}
+                <DropdownMenuItem className="text-destructive" onSelect={() => decide("block")}>
+                  <BanIcon aria-hidden />
+                  Bloquear
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </span>
+        ) : blocked ? (
+          <Button variant="outline" size="sm" disabled={pending} onClick={() => decide("unblock")}>
+            Desbloquear
           </Button>
         ) : manageable ? (
           <Button

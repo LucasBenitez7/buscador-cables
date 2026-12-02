@@ -1,0 +1,9 @@
+-- AlterEnum
+ALTER TYPE "UserEventAction" ADD VALUE 'REQUEST_IGNORED';
+ALTER TYPE "UserEventAction" ADD VALUE 'REQUEST_BLOCKED';
+ALTER TYPE "UserEventAction" ADD VALUE 'REQUEST_UNBLOCKED';
+
+-- AlterTable
+ALTER TABLE "user" ADD COLUMN     "accountsSeenAt" TIMESTAMP(3),
+ADD COLUMN     "blockedAt" TIMESTAMP(3),
+ADD COLUMN     "ignoredAt" TIMESTAMP(3);

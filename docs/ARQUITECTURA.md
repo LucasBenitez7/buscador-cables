@@ -396,6 +396,15 @@ Añadido el 2026-11-13 para cargar los listados y planos del proyecto (estructur
   (`kind` + `key`: id del cable, código de la bandeja o del equipo; una vez por carpeta).
   Todo pasa por `server/saved/service.ts`, que filtra siempre por `userId`: no hay permiso
   propio, basta la sesión.
+- **Historial de búsquedas** (2026-12-02): tabla `SearchHistory` (persona, buscador
+  `SearchScope`, texto, fecha). Cada buscador (inicio, cables, bandejas, equipos, bobinas y
+  ubicaciones) guarda las últimas `SEARCH_HISTORY_KEEP` búsquedas de cada persona, una vez cada
+  texto sin distinguir mayúsculas, y se borran con la cuenta. `SearchHistoryInput` las enseña
+  bajo el buscador al tocarlo, filtradas por lo escrito (`matchSearchHistory`): tocar una la
+  busca, la flecha la pone en el buscador sin buscar y la ✕ la quita. Se piden la primera vez que
+  se toca el buscador, no con la página, y se guardan al enviar su formulario. Están en la cuenta
+  y no en el navegador: se ven en cualquier dispositivo, y en una tableta compartida cada uno
+  ve solo las suyas.
 
 ### Interfaz y metros (fase 17)
 
@@ -490,8 +499,10 @@ Añadido el 2026-11-13 para cargar los listados y planos del proyecto (estructur
   `sortLocationTree` en `@cables/shared`) sobre el árbol que ya se carga entero.
 - **Contraseñas:** todos los campos usan `PasswordInput`, con un ojo para ver lo escrito.
 - **Lo pendiente, a la vista:** quien gestiona usuarios ve en el menú, junto a «Usuarios»,
-  cuántas cuentas esperan aprobación, y un punto en el botón del menú del móvil. Además, el
-  aviso del inicio y el de la página de Usuarios.
+  cuántas solicitudes de cuenta nuevas esperan aprobación, y un punto en el botón del menú del
+  móvil; también el aviso del inicio. Solo cuentan las pedidas desde que abrió «Usuarios»
+  (`User.accountsSeenAt`, con la misma idea que `discrepanciesSeenAt` pero su propio campo: ver
+  una página no da por visto lo de la otra). En «Usuarios» se ven siempre todas las pendientes.
 
 ### Correos y avisos
 
@@ -531,8 +542,15 @@ Si un envío falla, el cambio se hace igual y el fallo queda en el log (`scope: 
   (nunca uno superior al suyo), con la guía de roles (`ROLE_DESCRIPTIONS`) a la vista.
   Registrarse con un correo que ya existe da la misma respuesta y solo avisa por correo al
   dueño real.
-- Auditoría de cuentas: cada alta, aprobación, cambio de rol, desactivación o reactivación
-  queda en `UserEvent` (quién, a quién, roles), en la misma transacción que el cambio. Un
+- Una solicitud que no se aprueba se puede **ignorar** (`ignoredAt`: deja de avisar y queda en
+  «Solicitudes ignoradas», se puede aprobar o bloquear) o **bloquear** (`blockedAt`: no entra ni
+  avisa a los administradores, y el correo sigue ocupado, así que no puede volver a pedir cuenta
+  con él). Desbloquear la deja otra vez pendiente. No se borra: una cuenta con historial no se
+  puede borrar, y borrarla dejaría libre el correo. A la persona no se le envía nada: para ella,
+  una ignorada sigue «pendiente de aprobación» y una bloqueada, «desactivada». El estado sale de
+  `accountRequestOf` (`@cables/shared`) y los cambios, de `server/users/requests.ts`.
+- Auditoría de cuentas: cada alta, aprobación, cambio de rol, desactivación o reactivación, y
+  cada solicitud ignorada, bloqueada o desbloqueada, queda en `UserEvent` (quién, a quién, roles), en la misma transacción que el cambio. Un
   trigger rechaza `UPDATE` y `DELETE`, como en `cable_event`.
 - Las cuentas pendientes o desactivadas no pueden abrir sesión (hook `session.create.before`).
 - Las sesiones acaban el domingo a las 00:00 (Madrid), la misma hora para todos, y no se alargan

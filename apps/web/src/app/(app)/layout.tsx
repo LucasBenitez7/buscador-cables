@@ -5,14 +5,15 @@ import { AppHeader } from "@/features/navigation/app-header";
 import type { NavItem } from "@/features/navigation/nav-items";
 import { requireUser } from "@/server/session";
 import { countNewDiscrepancies } from "@/server/excel-import/discrepancies";
-import { countPendingAccounts } from "@/server/users/service";
+import { countNewAccountRequests } from "@/server/users/requests";
 
 export default async function AppLayout({ children }: { children: ReactNode }) {
   // Comprobación real en servidor. El proxy solo mira si existe la cookie.
   const user = await requireUser();
   const canManageUsers = hasPermission(user, "user:manage");
-  // Lo que espera a esta persona, siempre a la vista en el menú. Solo se consulta si le toca.
-  const pending = canManageUsers ? await countPendingAccounts() : 0;
+  // Solo las solicitudes nuevas desde que abrió «Usuarios»; allí siguen todas las pendientes.
+  // Solo se consulta si le toca.
+  const pending = canManageUsers ? await countNewAccountRequests(user.id) : 0;
   const canReview = hasPermission(user, "cable:correct");
   // Solo lo nuevo desde que abrió «Pendientes de revisar», y sin sumarlo al botón del menú.
   const toReview = canReview ? await countNewDiscrepancies(user.id) : 0;
@@ -51,7 +52,9 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
             badge: {
               count: pending,
               label:
-                pending === 1 ? "cuenta pendiente de aprobar" : "cuentas pendientes de aprobar",
+                pending === 1
+                  ? "solicitud de cuenta nueva por aprobar"
+                  : "solicitudes de cuenta nuevas por aprobar",
             },
           } as const,
         ]

@@ -66,8 +66,14 @@ model User {
   active               Boolean               @default(true)
   /// Cuándo aprobó un administrador la cuenta. Null: registrada y pendiente de aprobación.
   approvedAt           DateTime?
+  /// Solicitud sin aprobar que un administrador ignoró: no avisa, pero se puede aprobar.
+  ignoredAt            DateTime?
+  /// Solicitud bloqueada: no entra ni vuelve a avisar hasta que la desbloqueen.
+  blockedAt            DateTime?
   /// Última vez que abrió «Pendientes de revisar»: el menú y el inicio solo avisan de lo nuevo.
   discrepanciesSeenAt  DateTime?
+  /// Última vez que abrió «Usuarios»: el menú y el inicio solo avisan de las solicitudes nuevas.
+  accountsSeenAt       DateTime?
   createdAt            DateTime              @default(now())
   updatedAt            DateTime              @updatedAt
   sessions             Session[]
@@ -85,6 +91,8 @@ model User {
   decidedDiscrepancies CableDiscrepancy[]    @relation("DiscrepancyDecidedBy")
   // Guardados (fase 16): sus carpetas.
   savedFolders         SavedFolder[]
+  // Historial de búsquedas: lo último que buscó en cada buscador.
+  searchHistory        SearchHistory[]
 
   @@map("user")
 }
@@ -100,6 +108,9 @@ enum UserEventAction {
   ROLE_UPDATED
   ROLE_DELETED
   NAME_CHANGED // alguien se cambió su propio nombre (`details`: de y a)
+  REQUEST_IGNORED // solicitud de cuenta ignorada
+  REQUEST_BLOCKED // solicitud de cuenta bloqueada
+  REQUEST_UNBLOCKED // vuelve a estar pendiente
 }
 
 /// Auditoría de las cuentas: quién creó, aprobó, cambió de rol o desactivó a quién. Nunca se
@@ -943,4 +954,29 @@ model SavedItem {
   @@unique([folderId, kind, key])
   @@index([kind, key])
   @@map("saved_item")
+}
+
+/// Buscador en el que se buscó algo: cada uno tiene su propio historial.
+enum SearchScope {
+  HOME
+  CABLES
+  TRAYS
+  EQUIPMENT
+  REELS
+  LOCATIONS
+}
+
+/// Lo último que buscó cada persona en cada buscador, como el historial de YouTube: el texto,
+/// una sola vez (sin distinguir mayúsculas) y con la fecha de la última vez. Se guardan pocos y
+/// se borra con la cuenta. Nadie más lo ve.
+model SearchHistory {
+  id         String      @id @default(cuid())
+  userId     String
+  user       User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  scope      SearchScope
+  query      String
+  searchedAt DateTime    @default(now())
+
+  @@index([userId, scope, searchedAt])
+  @@map("search_history")
 }

@@ -1,5 +1,6 @@
 import "server-only";
 import { prisma, type UserEventAction } from "@cables/db";
+import { accountRequestOf } from "@cables/shared";
 import {
   accountCreatedEmail,
   accountDeactivatedEmail,
@@ -12,6 +13,7 @@ import {
 } from "@/lib/email-templates";
 import { env } from "@/lib/env";
 import { sendEmail } from "@/server/email";
+import { countPendingAccounts } from "@/server/users/requests";
 
 /**
  * Who learns what about the accounts, by email. The whole list, with the reasons, is in
@@ -55,20 +57,25 @@ async function activeAdmins(except: readonly string[] = []) {
 /**
  * Tells every active administrator that a self-registered account confirmed its email and
  * waits for approval. Does nothing for accounts already approved (an administrator may
- * approve before the user opens the confirmation link).
+ * approve before the user opens the confirmation link), nor for ignored or blocked requests.
  */
 export async function notifyAdminsOfPendingAccount(userId: string): Promise<void> {
   const user = await prisma.user.findUnique({
     where: { id: userId },
-    select: { name: true, email: true, approvedAt: true, createdAt: true },
+    select: {
+      name: true,
+      email: true,
+      active: true,
+      approvedAt: true,
+      ignoredAt: true,
+      blockedAt: true,
+      createdAt: true,
+    },
   });
-  if (!user || user.approvedAt !== null) {
+  if (!user || accountRequestOf(user) !== "pending") {
     return;
   }
-  const [admins, pendingCount] = await Promise.all([
-    activeAdmins(),
-    prisma.user.count({ where: { active: false, approvedAt: null } }),
-  ]);
+  const [admins, pendingCount] = await Promise.all([activeAdmins(), countPendingAccounts()]);
   await Promise.all(
     admins.map((admin) =>
       sendEmail(

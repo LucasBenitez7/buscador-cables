@@ -16,13 +16,14 @@ import { AUTH_ERROR_CODES } from "@/lib/auth-errors";
 export async function assertAccountActive(userId: string): Promise<void> {
   const user = await prisma.user.findUnique({
     where: { id: userId },
-    select: { active: true, approvedAt: true },
+    select: { active: true, approvedAt: true, blockedAt: true },
   });
 
   if (user?.active) {
     return;
   }
-  if (user && user.approvedAt === null) {
+  // Una solicitud ignorada sigue «pendiente» para su dueño; una bloqueada no tiene acceso.
+  if (user && user.approvedAt === null && !user.blockedAt) {
     throw APIError.from("FORBIDDEN", {
       code: AUTH_ERROR_CODES.ACCOUNT_PENDING,
       message: "La cuenta está pendiente de aprobación.",

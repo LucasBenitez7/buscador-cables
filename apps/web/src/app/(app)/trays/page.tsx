@@ -61,6 +61,7 @@ export default async function TraysPage({ searchParams }: { searchParams: Search
             action="/trays"
             label="Buscar bandejas"
             search={{
+              history: "TRAYS",
               name: "q",
               label: "Código de bandeja",
               value: search.q ?? "",

@@ -20,6 +20,7 @@ import { getMetersProgress } from "@/server/meters/service";
 import { hasDrawingImage } from "@/server/drawings/store";
 import { countNewDiscrepancies } from "@/server/excel-import/discrepancies";
 import { getHealth, type HealthStatus } from "@/server/health";
+import { countNewAccountRequests } from "@/server/users/requests";
 
 /** How far the works have got: what everybody sees on the home page. */
 export type CableProgress = {
@@ -57,6 +58,7 @@ export type Dashboard = {
     recentActivity: ActivityEntry[];
   } | null;
   admin: {
+    /** Pending account requests new since they last opened «Usuarios». */
     pendingAccounts: number;
     /** Active people per role id, and the name of each role (fase 12: roles can be made). */
     activeUsers: Record<string, number>;
@@ -130,10 +132,10 @@ async function getTeamSummary(): Promise<NonNullable<Dashboard["team"]>> {
   return { trays, recentActivity: recent.entries };
 }
 
-async function getAdminSummary(): Promise<NonNullable<Dashboard["admin"]>> {
+async function getAdminSummary(userId: string): Promise<NonNullable<Dashboard["admin"]>> {
   const [pendingAccounts, byRole, health, drawings] = await Promise.all([
-    // Registrada y nunca aprobada: la misma regla que la lista de usuarios.
-    prisma.user.count({ where: { active: false, approvedAt: null } }),
+    // Como el menú: solo las solicitudes nuevas desde que abrió «Usuarios».
+    countNewAccountRequests(userId),
     prisma.user.groupBy({ by: ["role"], where: { active: true }, _count: { _all: true } }),
     getHealth(),
     getDrawingImages(),
@@ -164,7 +166,7 @@ export async function getDashboard(user: {
     hasPermission(user, "cable:correct") ? countNewDiscrepancies(user.id) : null,
     canAct ? listActivity({ actor: user.id }, RECENT) : null,
     hasPermission(user, "activity:view") ? getTeamSummary() : null,
-    hasPermission(user, "user:manage") ? getAdminSummary() : null,
+    hasPermission(user, "user:manage") ? getAdminSummary(user.id) : null,
   ]);
   return {
     progress,
