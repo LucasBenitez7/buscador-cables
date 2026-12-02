@@ -4,6 +4,13 @@ import type { ActivityEntry } from "@/server/activity/service";
 import type { CableProgress, Dashboard as DashboardData } from "@/server/dashboard/service";
 import { Dashboard } from "./dashboard";
 
+// El historial de búsquedas pide al servidor al tocar el buscador: aquí, sin historial.
+vi.mock("@/features/search-history/actions", () => ({
+  listSearchHistoryAction: vi.fn().mockResolvedValue([]),
+  recordSearchAction: vi.fn().mockResolvedValue(undefined),
+  deleteSearchAction: vi.fn().mockResolvedValue(undefined),
+}));
+
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
 
 const progress: CableProgress = {

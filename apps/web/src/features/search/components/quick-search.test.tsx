@@ -3,6 +3,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { QuickSearchResults } from "@/server/search/quick";
 import { QuickSearch, destinationOf } from "./quick-search";
 
+// El historial de búsquedas pide al servidor al tocar el buscador: aquí, sin historial.
+vi.mock("@/features/search-history/actions", () => ({
+  listSearchHistoryAction: vi.fn().mockResolvedValue([]),
+  recordSearchAction: vi.fn().mockResolvedValue(undefined),
+  deleteSearchAction: vi.fn().mockResolvedValue(undefined),
+}));
+
 const mocks = vi.hoisted(() => ({ push: vi.fn() }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: mocks.push }) }));
 

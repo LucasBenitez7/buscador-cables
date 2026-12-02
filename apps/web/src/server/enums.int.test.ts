@@ -7,6 +7,7 @@ import {
   ExcelKind,
   InstallationStatus,
   RouteSection,
+  SearchScope,
   TrayKind,
 } from "@cables/db";
 import {
@@ -18,6 +19,7 @@ import {
   EXCEL_KINDS,
   INSTALLATION_STATUSES,
   ROUTE_SECTIONS,
+  SEARCH_SCOPES,
   TRAY_KINDS,
 } from "@cables/shared";
 import { describe, expect, it } from "vitest";
@@ -34,6 +36,7 @@ describe("shared constants match the Prisma enums", () => {
     ["CableEndSide", CableEndSide, CABLE_END_SIDES],
     ["CableEventSource", CableEventSource, CABLE_EVENT_SOURCES],
     ["ExcelKind", ExcelKind, EXCEL_KINDS],
+    ["SearchScope", SearchScope, SEARCH_SCOPES],
   ])("%s", (_name, prismaEnum, shared) => {
     expect([...shared].sort()).toEqual(Object.values(prismaEnum).sort());
   });

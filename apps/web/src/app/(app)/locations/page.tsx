@@ -62,6 +62,7 @@ export default async function LocationsPage({ searchParams }: { searchParams: Se
             action="/locations"
             label="Buscar ubicaciones"
             search={{
+              history: "LOCATIONS",
               name: "q",
               label: "Nombre o código",
               value: search.q ?? "",

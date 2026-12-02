@@ -26,6 +26,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { NativeSelect } from "@/components/ui/native-select";
 import { SearchableSelect, toOptions } from "@/components/searchable-select";
+import { SearchHistoryInput } from "@/features/search-history/components/search-history-input";
 import type { SearchOptions } from "@/server/cables/search";
 
 type Props = { search: CableSearch; options: SearchOptions };
@@ -93,7 +94,8 @@ export function SearchFilters({ search, options }: Props) {
       <div className="grid items-end gap-3 md:grid-cols-[minmax(0,2fr)_repeat(3,minmax(0,1fr))_auto]">
         <div className="min-w-0 space-y-1.5">
           <Label htmlFor="q">Código, equipo o descripción</Label>
-          <Input
+          <SearchHistoryInput
+            scope="CABLES"
             id="q"
             name="q"
             type="search"

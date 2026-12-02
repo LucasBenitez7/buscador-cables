@@ -6,9 +6,9 @@ import { useRouter } from "next/navigation";
 import { useEffect, useId, useState, type FormEvent } from "react";
 import { TRAY_KIND_LABELS } from "@cables/shared";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { CODE_LINK, TEXT_LINK_SM } from "@/components/ui/text-link";
 import { CableStatusBadges } from "@/features/cables/components/cable-status-badges";
+import { SearchHistoryInput } from "@/features/search-history/components/search-history-input";
 import { equipmentHref, locationHref } from "@/lib/links";
 import type { QuickSearchResults } from "@/server/search/quick";
 
@@ -95,17 +95,19 @@ export function QuickSearch() {
           Buscar
         </label>
         <div className="flex gap-2">
-          <Input
+          <SearchHistoryInput
+            scope="HOME"
             id={inputId}
             name="q"
             type="search"
             value={query}
             onChange={(event) => setQuery(event.target.value)}
+            onValueChange={setQuery}
             placeholder="Cable, bandeja, equipo o ubicación"
             autoComplete="off"
             spellCheck={false}
             enterKeyHint="search"
-            className="h-12 min-w-0 flex-1 text-base md:h-11"
+            className="h-12 text-base md:h-11"
           />
           <Button type="submit" className="h-12 px-4 text-base md:h-11">
             <SearchIcon aria-hidden />

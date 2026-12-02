@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { PasswordInput } from "@/components/ui/password-input";
 import { Label } from "@/components/ui/label";
+import { forgetSearchHistory } from "@/features/search-history/cache";
 import { authClient } from "@/lib/auth-client";
 import { signInErrorMessage } from "@/lib/auth-errors";
 
@@ -37,6 +38,8 @@ export function LoginForm({ next, notice }: { next: string; notice?: string }) {
       return;
     }
 
+    // Otra persona puede entrar en la misma pestaña: nada del historial de búsquedas anterior.
+    forgetSearchHistory();
     router.replace(next);
     router.refresh();
   }
