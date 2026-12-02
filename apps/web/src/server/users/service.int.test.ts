@@ -79,7 +79,7 @@ describe("createUser", () => {
       email: "ana@cables.test",
       role: "TECHNICIAN",
       active: true,
-      pending: false,
+      request: null,
     });
     // Un alta hecha por un administrador ya está aprobada.
     const stored = await prisma.user.findUniqueOrThrow({ where: { id: created.id } });
@@ -268,7 +268,7 @@ describe("listUsers", () => {
     const users = await listUsers();
 
     expect(users.map((user) => user.name)).toEqual(["Nico", "Bea", "Zoe", "Ana"]);
-    expect(users.map((user) => user.pending)).toEqual([true, false, false, false]);
+    expect(users.map((user) => user.request)).toEqual(["pending", null, null, null]);
   });
 });
 
@@ -472,7 +472,7 @@ describe("searchUsers", () => {
     const second = await searchUsers({ page: 2 });
     expect(first).toMatchObject({ total: 30, page: 1, pageCount: 2 });
     expect(first.rows).toHaveLength(25);
-    expect(first.rows.slice(0, 3).every((user) => user.pending)).toBe(true);
+    expect(first.rows.slice(0, 3).every((user) => user.request === "pending")).toBe(true);
     expect(second.rows).toHaveLength(5);
     const all = [...first.rows, ...second.rows].map((user) => user.id);
     expect(new Set(all).size).toBe(30);
@@ -573,7 +573,7 @@ describe("getUserProfile", () => {
 
     expect(profile).toMatchObject({
       active: true,
-      pending: false,
+      request: null,
       activity: { total: 0, lastAt: null },
     });
     expect(profile?.events.map((event) => event.action)).toEqual(["NAME_CHANGED"]);
@@ -582,7 +582,7 @@ describe("getUserProfile", () => {
   it("marks an account nobody approved yet, and is null for one that does not exist", async () => {
     const applicant = await insertUser("VIEWER", { active: false, approved: false });
 
-    expect((await getUserProfile(applicant.id))?.pending).toBe(true);
+    expect((await getUserProfile(applicant.id))?.request).toBe("pending");
     expect(await getUserProfile(randomUUID())).toBeNull();
   });
 });

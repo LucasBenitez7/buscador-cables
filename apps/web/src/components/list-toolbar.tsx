@@ -10,6 +10,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { NativeSelect } from "@/components/ui/native-select";
+import { SearchHistoryInput } from "@/features/search-history/components/search-history-input";
+import type { SearchScope } from "@cables/shared";
 
 export type ToolbarSearch = {
   name: string;
@@ -19,6 +21,8 @@ export type ToolbarSearch = {
   /** Códigos: fuente monoespaciada en mayúsculas. */
   mono?: boolean;
   maxLength?: number;
+  /** Con historial de búsquedas: el buscador al que pertenece. */
+  history?: SearchScope;
 };
 
 export type ToolbarSort = {
@@ -124,17 +128,33 @@ export function ListToolbar({
         {/* 1. Qué buscar, a lo ancho. */}
         <div className="min-w-0 space-y-1.5">
           <Label htmlFor={idOf(search.name)}>{search.label}</Label>
-          <Input
-            id={idOf(search.name)}
-            name={search.name}
-            type="search"
-            defaultValue={search.value ?? ""}
-            placeholder={search.placeholder}
-            maxLength={search.maxLength}
-            autoComplete="off"
-            spellCheck={false}
-            className={search.mono ? "font-mono uppercase" : undefined}
-          />
+          {search.history ? (
+            <SearchHistoryInput
+              scope={search.history}
+              id={idOf(search.name)}
+              name={search.name}
+              type="search"
+              defaultValue={search.value ?? ""}
+              placeholder={search.placeholder}
+              maxLength={search.maxLength}
+              autoComplete="off"
+              spellCheck={false}
+              className={search.mono ? "font-mono uppercase" : undefined}
+              entryClassName={search.mono ? "font-mono uppercase" : undefined}
+            />
+          ) : (
+            <Input
+              id={idOf(search.name)}
+              name={search.name}
+              type="search"
+              defaultValue={search.value ?? ""}
+              placeholder={search.placeholder}
+              maxLength={search.maxLength}
+              autoComplete="off"
+              spellCheck={false}
+              className={search.mono ? "font-mono uppercase" : undefined}
+            />
+          )}
         </div>
 
         {/* 2. Cómo: el orden y los filtros, en una fila (dos columnas en el móvil). */}

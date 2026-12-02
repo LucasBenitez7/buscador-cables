@@ -70,6 +70,7 @@ export default async function EquipmentSearchPage({
             action="/equipment"
             label="Buscar equipos"
             search={{
+              history: "EQUIPMENT",
               name: "q",
               label: "Código del equipo",
               value: query,

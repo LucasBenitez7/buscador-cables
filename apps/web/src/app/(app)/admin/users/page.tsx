@@ -14,10 +14,11 @@ import { PendingListProvider, PendingResults } from "@/components/pending-list";
 import { CreateUserForm } from "@/features/users/components/create-user-form";
 import { RoleGuide } from "@/features/users/components/role-guide";
 import { UserEvents } from "@/features/users/components/user-events";
-import { UsersTable } from "@/features/users/components/users-table";
+import { MarkAccountsSeen, UsersTable } from "@/features/users/components/users-table";
 import { requirePermission } from "@/server/session";
 import { listRoles } from "@/server/roles/service";
-import { countPendingAccounts, listUserEvents, searchUsers } from "@/server/users/service";
+import { countPendingAccounts } from "@/server/users/requests";
+import { listUserEvents, searchUsers } from "@/server/users/service";
 
 export const metadata: Metadata = { title: "Usuarios" };
 export const dynamic = "force-dynamic";
@@ -40,6 +41,7 @@ export default async function AdminUsersPage({ searchParams }: { searchParams: S
 
   return (
     <div className="space-y-8">
+      <MarkAccountsSeen />
       <div className="space-y-1">
         <h1 className="text-2xl font-semibold tracking-tight">Usuarios</h1>
         <p className="text-muted-foreground text-sm">

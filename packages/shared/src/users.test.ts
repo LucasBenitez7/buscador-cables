@@ -7,8 +7,11 @@ import {
   setUserActiveSchema,
   signUpProfileSchema,
   signUpSchema,
+  accountRequestOf,
+  requestDecisionSchema,
   validateActiveChange,
   validateCreateUser,
+  validateRequestDecision,
   validateRoleChange,
 } from "./users";
 import { permissionsOfRole } from "./permissions";
@@ -258,5 +261,66 @@ describe("validateActiveChange", () => {
       /al menos un administrador/,
     );
     expect(validateActiveChange({ ...base, actor: supervisor })).toMatch(/permiso/);
+  });
+});
+
+describe("account requests", () => {
+  const never = { active: false, approvedAt: null, ignoredAt: null, blockedAt: null };
+  const at = new Date("2026-12-01T10:00:00Z");
+
+  it("says where a request never approved stands, and null for any other account", () => {
+    expect(accountRequestOf(never)).toBe("pending");
+    expect(accountRequestOf({ ...never, ignoredAt: at })).toBe("ignored");
+    expect(accountRequestOf({ ...never, ignoredAt: at, blockedAt: at })).toBe("blocked");
+    expect(accountRequestOf({ ...never, active: true, approvedAt: at })).toBeNull();
+    // Desactivada después de aprobarla: ya no es una solicitud.
+    expect(accountRequestOf({ ...never, approvedAt: at })).toBeNull();
+  });
+
+  const base = { actorId: "admin", actor: admin, request: "pending" as const };
+
+  it("ignores a pending request, blocks a pending or ignored one, unblocks a blocked one", () => {
+    expect(validateRequestDecision({ ...base, decision: "ignore" })).toBeNull();
+    expect(validateRequestDecision({ ...base, decision: "block" })).toBeNull();
+    expect(validateRequestDecision({ ...base, request: "ignored", decision: "block" })).toBeNull();
+    expect(
+      validateRequestDecision({ ...base, request: "blocked", decision: "unblock" }),
+    ).toBeNull();
+  });
+
+  it("refuses the rest, accounts already approved, and who cannot manage accounts", () => {
+    expect(validateRequestDecision({ ...base, decision: "unblock" })).toMatch(/no está bloqueada/);
+    expect(validateRequestDecision({ ...base, request: "ignored", decision: "ignore" })).toMatch(
+      /pendiente/,
+    );
+    expect(validateRequestDecision({ ...base, request: "blocked", decision: "block" })).toMatch(
+      /ya está bloqueada/,
+    );
+    expect(validateRequestDecision({ ...base, request: null, decision: "block" })).toMatch(
+      /ya no es una solicitud/,
+    );
+    expect(validateRequestDecision({ ...base, actor: supervisor, decision: "ignore" })).toMatch(
+      /permiso/,
+    );
+  });
+
+  it("accepts only the three decisions", () => {
+    expect(requestDecisionSchema.safeParse({ userId: "u1", decision: "block" }).success).toBe(true);
+    expect(requestDecisionSchema.safeParse({ userId: "u1", decision: "delete" }).success).toBe(
+      false,
+    );
+  });
+
+  it("does not approve a blocked request before unblocking it", () => {
+    const change = {
+      actorId: "admin",
+      actor: admin,
+      targetId: "n1",
+      targetRole: "VIEWER",
+      active: true,
+      otherActiveAdmins: 1,
+    };
+    expect(validateActiveChange({ ...change, request: "blocked" })).toMatch(/desbloquéala/);
+    expect(validateActiveChange({ ...change, request: "ignored" })).toBeNull();
   });
 });

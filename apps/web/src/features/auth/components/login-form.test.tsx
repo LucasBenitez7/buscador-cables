@@ -1,5 +1,6 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { knownSearchHistory } from "@/features/search-history/cache";
 import { AUTH_ERROR_CODES } from "@/lib/auth-errors";
 import { LoginForm } from "./login-form";
 
@@ -42,6 +43,18 @@ describe("LoginForm", () => {
       rememberMe: true,
     });
     expect(signInEmail.mock.calls[0]?.[0]).not.toHaveProperty("callbackURL");
+  });
+
+  // Tableta compartida: el historial de búsquedas recordado en la página no pasa a quien entra.
+  it("forgets the recent searches remembered in the page when someone signs in", async () => {
+    knownSearchHistory.set("CABLES", ["bomba"]);
+    signInEmail.mockResolvedValue({ data: {}, error: null });
+    render(<LoginForm next="/" />);
+
+    submit();
+
+    await waitFor(() => expect(replace).toHaveBeenCalledWith("/"));
+    expect(knownSearchHistory.size).toBe(0);
   });
 
   it("explains unverified emails and stays on the page", async () => {

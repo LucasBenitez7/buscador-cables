@@ -55,6 +55,16 @@ describe("account notifications", () => {
     expect(sendEmail.mock.calls[0]![0].text).toContain("Pendientes ahora: 2");
   });
 
+  it("says nothing about an ignored or blocked request", async () => {
+    await prisma.user.update({ where: { id: "n1" }, data: { ignoredAt: new Date() } });
+    await prisma.user.update({ where: { id: "n2" }, data: { blockedAt: new Date() } });
+
+    await notifyAdminsOfPendingAccount("n1");
+    await notifyAdminsOfPendingAccount("n2");
+
+    expect(sent()).toEqual([]);
+  });
+
   it("welcomes the approved person and nobody else", async () => {
     await notifyAccountChange(
       {

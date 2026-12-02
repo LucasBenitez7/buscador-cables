@@ -66,6 +66,7 @@ export default async function ReelsPage({ searchParams }: { searchParams: Search
           action="/reels"
           label="Buscar bobinas"
           search={{
+            history: "REELS",
             name: "q",
             label: "Bobina",
             value: search.q ?? "",

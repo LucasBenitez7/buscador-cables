@@ -5,6 +5,13 @@ import type { CableSearchResult, SearchOptions } from "@/server/cables/search";
 import { SearchFilters } from "./search-filters";
 import { SearchResults } from "./search-results";
 
+// El historial de búsquedas pide al servidor al tocar el buscador: aquí, sin historial.
+vi.mock("@/features/search-history/actions", () => ({
+  listSearchHistoryAction: vi.fn().mockResolvedValue([]),
+  recordSearchAction: vi.fn().mockResolvedValue(undefined),
+  deleteSearchAction: vi.fn().mockResolvedValue(undefined),
+}));
+
 const { push } = vi.hoisted(() => ({ push: vi.fn() }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push }) }));
 
