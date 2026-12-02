@@ -112,13 +112,13 @@ describe("SearchHistoryInput", () => {
     const box = await renderBox(vi.fn(), "TRAYS");
     fireEvent.focus(box);
 
-    fireEvent.change(box, { target: { value: "30UHA" } });
+    fireEvent.change(box, { target: { value: "99UBA" } });
     fireEvent.submit(box.closest("form")!);
     answer(["bomba"]);
 
     fireEvent.change(box, { target: { value: "" } });
     const items = within(await recent()).getAllByRole("listitem");
-    expect(items.map((item) => item.textContent)).toEqual(["30UHA", "bomba"]);
+    expect(items.map((item) => item.textContent)).toEqual(["99UBA", "bomba"]);
   });
 
   // En Safari el buscador perdía el foco al tocar la lista y esta se cerraba antes del toque.
