@@ -147,6 +147,7 @@ gh release create vX.Y.Z --verify-tag --title "vX.Y.Z" --notes "..."
 | `v1.10.0` | #96         | Fases 18 y 19: bobinas, dónde está cada equipo y red marks          |
 | `v1.10.1` | #99         | Menú más holgado, con «Excel» en Gestión                            |
 | `v1.10.2` | #103        | Teselas de los planos en la caché del navegador y cross-spawn 7.1.2 |
+| `v1.11.0` | #107        | Solicitudes de cuenta (ignorar, bloquear) e historial de búsquedas  |
 
 Los PR #38, #43 y #51 llevaron mejoras a producción sin tag propio; quedan incluidas en la
 versión siguiente.
