@@ -90,12 +90,16 @@ entrar en esa pantalla, el aviso desaparece.
 **Cables** abre el buscador. Escribe el código o parte de él (no importan guiones ni
 mayúsculas) y afina con los filtros: ubicación (incluye todo lo que contiene), tipo, color,
 fabricante, sección, longitud, estado de instalación, conexión y timbrado, nivel, equipo
-(exacto, en origen o destino), bandeja y bobina. Los filtros quedan en la dirección de la
+(exacto, en origen o destino), bandeja (el código entero o una parte) y bobina (real o
+estimada: vale cualquiera de sus nombres, el número, el drum o la solicitud que se ve en
+«Bobinas», o una parte, y salen los cables de todas las que lo tienen). Cada campo de texto
+tiene su ✕ para borrar lo escrito. Los filtros quedan en la dirección de la
 página: se puede guardar o compartir una búsqueda copiando el enlace. En el ordenador se ven la
 búsqueda y los tres estados (instalación, conexión y timbrado); **Más filtros ⌄** abre el
 resto y dice cuántos de ellos están puestos. En el móvil, el botón **Filtros ⌄** despliega
 todos. La flecha gira cuando están abiertos. Si el buscador muestra los cables de una bobina,
-un aviso arriba lo dice, con «Ver todas las bobinas» y «Quitar filtro». Igual en las demás listas con filtros (bandejas, equipos, ubicaciones, un
+un aviso arriba dice de qué bobina son (con enlace a su ficha; si son más de tres, a esas
+bobinas en «Bobinas») y tiene «Quitar filtro». Igual en las demás listas con filtros (bandejas, equipos, ubicaciones, un
 equipo, el historial de un cable): en el móvil se ve el primer campo y **Más filtros**
 despliega el resto.
 
@@ -228,8 +232,8 @@ lleva a todos.
 
 ## Copiar o imprimir una lista
 
-En cualquier lista (cables, bandejas, equipos, ubicaciones y las listas de las fichas de una
-bandeja, un equipo o una ubicación), **Seleccionar** pone una casilla en cada fila y una barra
+En cualquier lista (cables, bandejas, equipos, bobinas, ubicaciones y las listas de las fichas
+de una bandeja, un equipo, una ubicación o una bobina), **Seleccionar** pone una casilla en cada fila y una barra
 abajo con cuántos hay elegidos. Va en su propia línea, encima de la lista: debajo del número
 de resultados o, en las cajas de una ficha, lo primero dentro de la caja, bajo el título.
 
@@ -243,24 +247,28 @@ de resultados o, en las cajas de una ficha, lo primero dentro de la caja, bajo e
   ahí se imprime o se guarda como PDF.
 - **Cancelar** (o Esc) quita las casillas.
 
-De una ubicación se copia su código y su nombre; del resto, solo el código.
+De una ubicación se copia su código y su nombre; de una bobina, su número y su solicitud
+(«26 · …DRUM 10»); del resto, solo el código. En las tiradas de una bobina se copia el cable de
+cada tirada, y **Añadir a carpetas** guarda sus cables (una vez cada uno, aunque tenga varias
+tiradas, y nunca las de un cable que la web no tiene).
 
 ## Guardados
 
-**Guardados** (en el menú) son tus carpetas de cables, bandejas y equipos. Solo las ves tú,
+**Guardados** (en el menú) son tus carpetas de cables, bandejas, equipos y bobinas. Solo las ves tú,
 sea cual sea tu rol.
 
-- **Añadir a carpetas**: junto al código de un cable, una bandeja o un equipo. Marca las
+- **Añadir a carpetas**: junto al código de un cable, una bandeja, un equipo o una bobina. Marca las
   carpetas donde lo quieres (las que ya lo tienen salen marcadas; desmarcar lo quita) o escribe el nombre de
   una carpeta nueva. Una misma cosa puede estar en varias carpetas.
 - **De golpe**: en una lista, «Seleccionar», elige lo que quieras y **Añadir a carpetas** en
   la barra de abajo.
-- En **Guardados**, «Nueva carpeta» crea una vacía. Cada carpeta enseña sus cables, bandejas y
-  equipos; junto al nombre, **Renombrar** y **Borrar carpeta** (lo guardado en ella no se
+- En **Guardados**, «Nueva carpeta» crea una vacía. Cada carpeta enseña sus cables, bandejas,
+  equipos y bobinas; junto al nombre, **Renombrar** y **Borrar carpeta** (lo guardado en ella no se
   toca en ningún otro sitio).
 - Dentro de una carpeta, «Seleccionar» y en la barra **Mover a…** otra carpeta, **Quitar**,
   Copiar o Imprimir.
-- Un cable dado de baja después de guardarlo se sigue viendo, tachado.
+- Un cable dado de baja después de guardarlo se sigue viendo, tachado. Una bobina que el Excel
+  del día ya no trae se sigue viendo como «Bobina que ya no está», para poder quitarla.
 
 ## Actividad
 
@@ -353,6 +361,9 @@ metros:
   por dónde iba la bobina («de 500 m a 440 m»).
 - **Pendientes de tirar**: los cables por tender que tienen esta bobina como estimada.
 - En la ficha del cable, la bobina real y la estimada llevan a la ficha de la bobina.
+- En la ficha de la bobina, **Ver sus cables en el buscador** abre «Cables» con el filtro
+  «Bobina» puesto, y **Añadir a carpetas** la guarda. La lista y las cajas de tiradas y
+  pendientes tienen **Seleccionar** para copiar, imprimir o añadir a carpetas.
 
 Se actualiza sola al aplicar los Excel del día. Una bobina que no está en el seguimiento del
 Excel calcula lo usado sumando sus tiradas.
