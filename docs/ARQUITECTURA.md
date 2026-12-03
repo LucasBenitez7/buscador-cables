@@ -409,6 +409,14 @@ Añadido el 2026-11-13 para cargar los listados y planos del proyecto (estructur
   con su propia ✕ mientras hay texto, igual en todos los navegadores (la del navegador solo salía
   en Chrome y Edge, y se ocultó en `globals.css`). Vacía el campo como si se escribiera
   (`onChange`), sin enviar el formulario; con historial, vuelven a salir todas las recientes.
+- **Textos largos en el móvil** (2026-12-03): una rejilla sin columnas en el móvil
+  (`grid sm:grid-cols-2`) tiene una columna `auto`, que crece hasta lo que mide su texto más largo en
+  una línea (`truncate`, un `select`, un código sin espacios) y ensancha la página. Por eso toda
+  rejilla empieza por `grid-cols-1` y sus columnas flexibles son `minmax(0,1fr)`, no `1fr`; un
+  texto con `truncate` dentro de un `flex` lleva `min-w-0`, y los códigos sin espacios en las
+  tarjetas, `break-words`. El E2E de móvil lo comprueba con una descripción y un equipo largos.
+- **Filtros con buscador** (`SearchableSelect`): abiertos, llevan el borde de foco, como un
+  select nativo (el foco está en su buscador), y su buscador tiene la ✕ para borrar lo escrito.
 
 ### Interfaz y metros (fase 17)
 

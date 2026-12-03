@@ -50,7 +50,7 @@ export function PageSkeleton({ children }: { children?: React.ReactNode }) {
       </div>
       <BrandLoader className="py-4" />
       {children ?? (
-        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
           {Array.from({ length: 6 }, (_, index) => (
             <Skeleton key={index} className="h-28" />
           ))}

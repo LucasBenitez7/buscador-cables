@@ -67,7 +67,7 @@ export default async function UserPage({ params }: { params: Params }) {
         </p>
       </div>
 
-      <div className="grid items-start gap-4 md:grid-cols-2">
+      <div className="grid grid-cols-1 items-start gap-4 md:grid-cols-2">
         <section aria-labelledby="actividad" className="bg-card space-y-2 rounded-lg border p-4">
           <h2 id="actividad" className="text-base font-medium">
             Actividad

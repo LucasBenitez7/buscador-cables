@@ -147,7 +147,7 @@ export function UploadExcelForm() {
           </div>
           {read.reelWarning ? <p className="text-warning text-sm">{read.reelWarning}</p> : null}
 
-          <div className="grid gap-4 sm:grid-cols-[minmax(0,14rem)_1fr] sm:items-end">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-[minmax(0,14rem)_minmax(0,1fr)] sm:items-end">
             <div className="space-y-1.5">
               <label htmlFor={`${ids}-date`} className="text-sm font-medium">
                 Fecha del Excel

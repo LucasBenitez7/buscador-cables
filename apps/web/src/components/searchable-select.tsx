@@ -1,7 +1,7 @@
 "use client";
 
 import { cn } from "cn";
-import { CheckIcon, ChevronDownIcon, SearchIcon } from "lucide-react";
+import { CheckIcon, ChevronDownIcon, SearchIcon, XIcon } from "lucide-react";
 import { Popover } from "radix-ui";
 import { useId, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { FIELD_HEIGHT, FIELD_STATES } from "./ui/field-styles";
@@ -113,6 +113,7 @@ function LongSelect({
   const [active, setActive] = useState(0);
   const listId = useId();
   const list = useRef<HTMLUListElement>(null);
+  const search = useRef<HTMLInputElement>(null);
 
   const choices = useMemo(() => {
     const needle = normalizeForSearch(query);
@@ -139,6 +140,12 @@ function LongSelect({
     // Al abrir, la opción elegida queda resaltada (y a la vista, ver `onOpenAutoFocus`).
     const index = options.findIndex((option) => option.value === selected);
     setActive(index === -1 ? 0 : index + (emptyLabel !== undefined ? 1 : 0));
+  }
+
+  function searchFor(text: string) {
+    setQuery(text);
+    setActive(0);
+    list.current?.scrollTo?.({ top: 0 });
   }
 
   function move(to: number) {
@@ -176,9 +183,12 @@ function LongSelect({
             FIELD_STATES,
             FIELD_HEIGHT,
             "flex items-center justify-between gap-2 px-2.5 text-left",
+            // Abierta, con el borde de foco como un select nativo: el foco está en su buscador.
+            "aria-expanded:border-ring aria-expanded:ring-ring/50 aria-expanded:ring-3",
           )}
         >
-          <span className={cn("truncate", !current && "text-muted-foreground")}>
+          {/* `min-w-0`: un nombre largo se corta con «…» en vez de ensanchar la página. */}
+          <span className={cn("min-w-0 truncate", !current && "text-muted-foreground")}>
             {current?.label ?? emptyLabel ?? placeholder}
           </span>
           <ChevronDownIcon aria-hidden className="text-muted-foreground size-4 shrink-0" />
@@ -201,6 +211,7 @@ function LongSelect({
           <div className="flex items-center gap-2 border-b px-2.5">
             <SearchIcon aria-hidden className="text-muted-foreground size-4 shrink-0" />
             <input
+              ref={search}
               type="text"
               role="searchbox"
               aria-label="Buscar en la lista"
@@ -210,15 +221,27 @@ function LongSelect({
               spellCheck={false}
               placeholder="Escribe para buscar…"
               value={query}
-              onChange={(event) => {
-                setQuery(event.target.value);
-                setActive(0);
-                list.current?.scrollTo?.({ top: 0 });
-              }}
+              onChange={(event) => searchFor(event.target.value)}
               onKeyDown={onKeyDown}
               // 16 px en el móvil: así iOS no amplía la página al escribir.
               className="placeholder:text-muted-foreground h-11 min-w-0 flex-1 bg-transparent text-base outline-none md:h-9 md:text-sm"
             />
+            {query ? (
+              <button
+                type="button"
+                onClick={() => {
+                  searchFor("");
+                  search.current?.focus();
+                }}
+                // El buscador no pierde el foco: en el móvil el teclado no se cierra.
+                onMouseDown={(event) => event.preventDefault()}
+                aria-label="Borrar el texto"
+                title="Borrar el texto"
+                className="text-muted-foreground hover:text-foreground focus-visible:ring-ring/50 -mr-1.5 grid size-8 shrink-0 place-items-center rounded-md outline-none focus-visible:ring-3"
+              >
+                <XIcon aria-hidden className="size-4" />
+              </button>
+            ) : null}
           </div>
           <ul
             ref={list}

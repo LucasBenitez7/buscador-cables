@@ -67,6 +67,27 @@ describe("SearchableSelect", () => {
     expect(formValue()).toEqual({ type: "t2" });
   });
 
+  it("empties its search box with the ✕ and keeps the list open", () => {
+    renderLong();
+    const trigger = screen.getByRole("combobox", { name: "Tipo" });
+    fireEvent.click(trigger);
+    expect(trigger).toHaveAttribute("aria-expanded", "true");
+    const search = screen.getByRole("searchbox", { name: "Buscar en la lista" });
+    expect(screen.queryByRole("button", { name: "Borrar el texto" })).toBeNull();
+
+    fireEvent.change(search, { target: { value: "fibra" } });
+    expect(within(screen.getByRole("listbox")).getAllByRole("option")).toHaveLength(1);
+    fireEvent.click(screen.getByRole("button", { name: "Borrar el texto" }));
+
+    expect(search).toHaveValue("");
+    expect(search).toHaveFocus();
+    expect(screen.queryByRole("button", { name: "Borrar el texto" })).toBeNull();
+    expect(within(screen.getByRole("listbox")).getAllByRole("option")).toHaveLength(
+      types.length + 1,
+    );
+    expect(formValue()).toEqual({ type: "" });
+  });
+
   it("works with the keyboard and says when nothing matches", () => {
     renderLong({ defaultValue: "t1" });
     fireEvent.click(screen.getByRole("combobox", { name: "Tipo" }));

@@ -99,7 +99,7 @@ export function Dashboard({ data }: { data: DashboardData }) {
 
       {admin ? <MissingDrawings drawings={admin.drawings} /> : null}
 
-      <div className="grid gap-6 lg:grid-cols-3">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
         <div className="lg:col-span-2">
           <ProgressPanel progress={progress} meters={meters} lastExcel={lastExcel} />
         </div>
@@ -109,7 +109,7 @@ export function Dashboard({ data }: { data: DashboardData }) {
       {team ? <StatusPanel progress={progress} trays={team.trays} /> : null}
 
       {team ? (
-        <div className="grid gap-6 lg:grid-cols-2">
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
           <ActivityPanel
             title="Actividad del equipo"
             entries={team.recentActivity}
@@ -202,7 +202,7 @@ function ProgressPanel({
         </p>
         {lastExcel.length > 0 ? (
           // Hasta qué Excel llega el avance: uno por fila, que se lea de un vistazo.
-          <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5 text-sm">
+          <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-0.5 text-sm">
             {lastExcel.map((excel) => (
               <div key={excel.kind} className="contents">
                 <dt className="text-muted-foreground">{excel.label}</dt>
@@ -304,7 +304,7 @@ function Meter({
 function StatusPanel({ progress, trays }: { progress: CableProgress; trays: number }) {
   return (
     <Panel title="Estado de los cables">
-      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
         <StatusList
           title="Instalación"
           rows={INSTALLATION_STATUSES.map((status) => ({

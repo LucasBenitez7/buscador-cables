@@ -75,12 +75,16 @@ export const CABLES = {
     connection: "CONNECTED",
     ends: ["99BMA", "99XAC10AP002"],
   },
+  // Descripción larga y un equipo con un código largo sin espacios: en el móvil no pueden
+  // ensanchar la página (regresión del buscador del inicio y de las tarjetas).
   mobile: {
     code: "99XHA10P1-W8001",
     level: "L1",
     status: "NOT_LAID",
     connection: "DISCONNECTED",
-    ends: ["99XHA10CP001", "99CXJ12"],
+    ends: ["99XHA10CP001-CUADRO-LOCAL-DE-MANDO-BOMBAS-DE-ALIMENTACION", "99CXJ12"],
+    description:
+      "MANDO Y SEÑALIZACIÓN DEL CUADRO LOCAL DE LAS BOMBAS DE ALIMENTACIÓN DESDE EL ARMARIO DE CONTROL",
   },
   concurrency: {
     code: "99XHA20W2001",
