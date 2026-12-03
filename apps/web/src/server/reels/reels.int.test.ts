@@ -8,7 +8,15 @@ import {
   finishExcelPreview,
   startExcelPreview,
 } from "@/server/excel-import/service";
-import { getReel, reelLinksOfCable, searchReels } from "./service";
+import { searchCables } from "@/server/cables/search";
+import {
+  cableIdsOfReel,
+  getReel,
+  reelLinksOfCable,
+  reelsNamedBy,
+  searchReelChoices,
+  searchReels,
+} from "./service";
 
 // Datos inventados: ni bobinas, ni drums, ni cables del proyecto real.
 type Actor = { id: string; role: Role; permissions: readonly string[] };
@@ -381,5 +389,53 @@ describe("searchReels and getReel", () => {
     // El tramo 1 no tiene tiradas: ninguna bobina real.
     const first = await prisma.cable.findUniqueOrThrow({ where: { code: "99XAA01W001.1" } });
     expect(await reelLinksOfCable(first)).toEqual({ real: [], planned: [] });
+  });
+
+  it("gives «Cables» the cables of a reel by any of its names", async () => {
+    await project();
+    const codes = async (reel: string) =>
+      (await searchCables({ reel })).items.map((item) => item.code).sort();
+
+    // Lo que se ve en «Bobinas» (la solicitud) da su tramo tirado y su cable estimado.
+    expect(await codes("EJ-DRUM 10")).toEqual(["99XAA01W001.2", "99XAA05W001"]);
+    expect(await codes("26")).toEqual(["99XAA01W001.2", "99XAA05W001"]);
+    // Una parte del nombre: los de todas las bobinas que lo tienen.
+    expect(await codes("ej-drum")).toEqual(["99XAA01W001.2", "99XAA05W001"]);
+    // Las dos piezas de un drum por su nombre de fábrica.
+    expect(await codes("EJ0003")).toEqual(["99XAB01-W8001"]);
+    expect(await codes("no-es-bobina-1")).toEqual([]);
+    expect(await cableIdsOfReel("99")).toEqual([]);
+  });
+
+  it("names the reels the filter found, for the notice above the cables", async () => {
+    await project();
+    const reel26 = await reelOf("ELECTRICAL", "T:26");
+
+    expect(await reelsNamedBy("ej-drum 10")).toEqual([
+      { id: reel26.id, label: "26 · EJ-DRUM 10", kind: "ELECTRICAL" },
+    ]);
+    expect((await reelsNamedBy("EJ-DRUM")).map((item) => item.label)).toEqual([
+      "26 · EJ-DRUM 10",
+      "126 · EJ-DRUM 26",
+    ]);
+  });
+
+  it("gives every reel of the search to «Seleccionar todas», with the name it is copied with", async () => {
+    await project();
+
+    expect(await searchReelChoices({ q: "ej-drum" })).toEqual([
+      { key: (await reelOf("ELECTRICAL", "T:26")).id, label: "26 · EJ-DRUM 10" },
+      { key: (await reelOf("ELECTRICAL", "T:126")).id, label: "126 · EJ-DRUM 26" },
+    ]);
+    expect(await searchReelChoices({ kind: "INSTRUMENTATION" })).toHaveLength(2);
+  });
+
+  it("gives the record a name of the reel no other has, to see its cables", async () => {
+    await project();
+
+    expect((await getReel((await reelOf("ELECTRICAL", "T:26")).id))!.searchName).toBe("EJ-DRUM 10");
+    expect((await getReel((await reelOf("ELECTRICAL", "T:33")).id))!.searchName).toBe("33");
+    // «3» y su drum los comparte con «3B»; su número, no.
+    expect((await getReel((await reelOf("INSTRUMENTATION", "EJ0003|3")).id))!.searchName).toBe("3");
   });
 });

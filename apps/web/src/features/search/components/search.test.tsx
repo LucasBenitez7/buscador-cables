@@ -121,7 +121,7 @@ describe("SearchFilters", () => {
   it("filters by the reel the cables came out of, with the extra block open", () => {
     render(<SearchFilters search={{ reel: "B-101" }} options={options} />);
 
-    expect(screen.getByLabelText("Bobina")).toHaveValue("B-101");
+    expect(screen.getByLabelText("Bobina (real o estimada)")).toHaveValue("B-101");
     expect(
       screen.getByText("Equipo, bobina, color, medidas y movimientos").closest("details"),
     ).toHaveAttribute("open");
@@ -133,13 +133,30 @@ describe("SearchFilters", () => {
     render(<SearchFilters search={{}} options={options} />);
 
     fireEvent.change(screen.getByLabelText("Nivel"), { target: { value: "L1" } });
-    fireEvent.change(screen.getByLabelText("Bandeja (código)"), {
+    fireEvent.change(screen.getByLabelText("Bandeja (código o parte)"), {
       target: { value: "99uxa00l22036" },
     });
     fireEvent.click(screen.getByLabelText(/Solo con la punta suelta/));
     fireEvent.click(screen.getByRole("button", { name: "Buscar" }));
 
     expect(push).toHaveBeenCalledWith("/cables?level=L1&tray=99UXA00L22036&loose=1");
+  });
+
+  it("has a ✕ to empty each text filter, as every search box", () => {
+    render(
+      <SearchFilters
+        search={{ tray: "99UXA00L22036", equipment: "+99BMA01", reel: "B-101" }}
+        options={options}
+      />,
+    );
+
+    for (const label of ["Bandeja (código o parte)", "Equipo (exacto, en origen o destino)"]) {
+      expect(screen.getByLabelText(label)).toHaveAttribute("type", "search");
+    }
+    expect(screen.getAllByRole("button", { name: "Borrar el texto" })).toHaveLength(3);
+    const reel = screen.getByLabelText("Bobina (real o estimada)");
+    fireEvent.click(screen.getAllByRole("button", { name: "Borrar el texto" })[2]!);
+    expect(reel).toHaveValue("");
   });
 
   it("clears every filter", () => {

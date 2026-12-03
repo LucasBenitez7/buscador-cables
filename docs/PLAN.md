@@ -1167,6 +1167,20 @@ Decisiones:
 - [x] Los textos largos no ensanchan la página en el móvil, y los filtros con buscador tienen
       borde de foco al abrirse y ✕ para borrar lo escrito.
 
+## Bobinas en el buscador, selección y ✕ (2026-12-03)
+
+- [x] El filtro «Bobina» de «Cables» comparaba el texto exacto de la bobina real del cable:
+      la solicitud que se ve en «Bobinas» («…DRUM 10») o una parte no encontraban nada. Ahora
+      vale cualquier nombre de la bobina (número, drum, solicitud o código) o una parte, y da
+      sus cables como su ficha: tirados de ella (por las tiradas o su bobina real) y los
+      estimados para ella. El aviso enlaza la bobina encontrada.
+- [x] El filtro «Bandeja» acepta una parte del código cuando ninguna bandeja tiene el entero.
+- [x] «Seleccionar» (copiar, imprimir y añadir a carpetas) en «Bobinas» y en las tiradas y
+      pendientes de su ficha; las bobinas se pueden guardar en carpetas (`SavedKind.REEL`) y
+      su ficha tiene «Ver sus cables en el buscador».
+- [x] ✕ para borrar lo escrito también en los filtros de texto: bandeja, equipo y bobina en
+      «Cables», «Nombre o correo» en «Usuarios» y el filtro de cables de un equipo.
+
 ---
 
 ## Entornos

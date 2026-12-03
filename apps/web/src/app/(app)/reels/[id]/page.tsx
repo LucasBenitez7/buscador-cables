@@ -3,15 +3,18 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { cache, type ReactNode } from "react";
 import { REEL_KIND_LABELS, formatExcelDay } from "@cables/shared";
-import { DataList, Item, JumpLinks, RecordTitle, Section } from "@/components/detail";
+import { SearchIcon } from "lucide-react";
+import { DataList, Item, JumpLinks, RecordTitle, Section, SectionLink } from "@/components/detail";
+import { SelectCheckbox, SelectionControl, SelectionProvider } from "@/components/selection";
 import { ShowMore } from "@/components/show-more";
 import { Badge } from "@/components/ui/badge";
 import { CODE_LINK } from "@/components/ui/text-link";
 import { ReelMeter } from "@/features/reels/components/reel-meter";
 import { REEL_STATE_BADGE, metresText, pullsText } from "@/features/reels/format";
+import { SaveChosenButton, SaveRecordButton } from "@/features/saved/components/save-dialog";
 import { INLINE_LINK } from "@/lib/links";
 import { decodeRouteParam } from "@/lib/route-params";
-import { getReel, type ReelDetail } from "@/server/reels/service";
+import { getReel, reelLabel, type ReelDetail } from "@/server/reels/service";
 import { requireUser, whenSignedIn } from "@/server/session";
 
 export const dynamic = "force-dynamic";
@@ -63,7 +66,22 @@ export default async function ReelPage({ params }: { params: Params }) {
           </Link>{" "}
           ›
         </p>
-        <RecordTitle title={name} />
+        <RecordTitle
+          title={name}
+          actions={
+            <>
+              {detail.searchName ? (
+                <SectionLink
+                  href={`/cables?reel=${encodeURIComponent(detail.searchName)}`}
+                  icon={<SearchIcon aria-hidden />}
+                >
+                  Ver sus cables en el buscador
+                </SectionLink>
+              ) : null}
+              <SaveRecordButton kind="REEL" itemKey={reel.id} label={`Bobina ${reelLabel(reel)}`} />
+            </>
+          }
+        />
         <div className="flex flex-wrap items-center gap-2">
           {reel.request ? <span className="font-medium">{reel.request}</span> : null}
           <Badge variant="outline">{REEL_KIND_LABELS[reel.kind]}</Badge>
@@ -149,23 +167,51 @@ export default async function ReelPage({ params }: { params: Params }) {
         </Notes>
       </Section>
 
-      <Section title={`Tiradas (${detail.pulls.length})`} collapsible id="tiradas">
-        {detail.pulls.length === 0 ? (
-          <p className="text-muted-foreground px-1 text-sm">El Excel no apunta tiradas de ella.</p>
-        ) : (
-          <PullsList pulls={detail.pulls} />
-        )}
-      </Section>
+      {/* Elegir, copiar, imprimir y añadir a carpetas sus cables, como en las bandejas. */}
+      <SelectionProvider
+        title={`Bobina ${name} · tiradas`}
+        items={detail.pulls.map(pullItem)}
+        actions={
+          <SaveChosenButton
+            kind="CABLE"
+            keys={Object.fromEntries(
+              detail.pulls.flatMap((pull) => (pull.cable ? [[pull.id, pull.cable.id]] : [])),
+            )}
+          />
+        }
+      >
+        <Section title={`Tiradas (${detail.pulls.length})`} collapsible id="tiradas">
+          <SelectionControl />
+          {detail.pulls.length === 0 ? (
+            <p className="text-muted-foreground px-1 text-sm">
+              El Excel no apunta tiradas de ella.
+            </p>
+          ) : (
+            <PullsList pulls={detail.pulls} />
+          )}
+        </Section>
+      </SelectionProvider>
 
-      <Section title={`Pendientes de tirar (${detail.pending.length})`} collapsible id="pendientes">
-        {detail.pending.length === 0 ? (
-          <p className="text-muted-foreground px-1 text-sm">
-            Ningún cable por tender tiene esta bobina como estimada.
-          </p>
-        ) : (
-          <PendingList pending={detail.pending} drum={reel.drum} />
-        )}
-      </Section>
+      <SelectionProvider
+        title={`Bobina ${name} · pendientes de tirar`}
+        items={detail.pending.map((item) => ({ key: item.cable.id, label: item.cable.code }))}
+        actions={<SaveChosenButton kind="CABLE" />}
+      >
+        <Section
+          title={`Pendientes de tirar (${detail.pending.length})`}
+          collapsible
+          id="pendientes"
+        >
+          <SelectionControl />
+          {detail.pending.length === 0 ? (
+            <p className="text-muted-foreground px-1 text-sm">
+              Ningún cable por tender tiene esta bobina como estimada.
+            </p>
+          ) : (
+            <PendingList pending={detail.pending} drum={reel.drum} />
+          )}
+        </Section>
+      </SelectionProvider>
 
       <Section title="Datos de la bobina" collapsible defaultOpen={false} id="datos">
         <DataList>
@@ -202,6 +248,15 @@ function CableCell({ cable, code }: { cable: { id: string; code: string } | null
   );
 }
 
+/**
+ * A pulling as it is chosen: its cable (the section the web has, or the code of the Excel).
+ * Its key is the pulling: a cable laid in parallel has one pulling per conductor.
+ */
+const pullItem = (pull: ReelDetail["pulls"][number]) => ({
+  key: pull.id,
+  label: pull.cable?.code ?? pull.code,
+});
+
 const LIST = "bg-card divide-y rounded-lg border";
 const ROW = "flex flex-wrap items-center justify-between gap-x-4 gap-y-1 px-3 py-2 text-sm";
 
@@ -215,7 +270,10 @@ function PullsList({ pulls }: { pulls: ReelDetail["pulls"] }) {
       items={pulls.map((pull) => (
         <li key={pull.id} className={ROW}>
           <div className="min-w-0 space-y-0.5">
-            <CableCell cable={pull.cable} code={pull.code} />
+            <div className="flex items-center gap-2">
+              <SelectCheckbox item={pullItem(pull)} />
+              <CableCell cable={pull.cable} code={pull.code} />
+            </div>
             <p className="text-muted-foreground flex flex-wrap gap-x-1.5 text-xs">
               <span>{day(pull.pulledOn) ?? "Sin fecha"}</span>
               {pull.conductor && pull.conductor !== pull.code ? (
@@ -250,7 +308,10 @@ function PendingList({ pending, drum }: { pending: ReelDetail["pending"]; drum: 
       items={pending.map((item) => (
         <li key={item.cable.id} className={ROW}>
           <div className="min-w-0 space-y-0.5">
-            <CableCell cable={item.cable} code={item.cable.code} />
+            <div className="flex items-center gap-2">
+              <SelectCheckbox item={{ key: item.cable.id, label: item.cable.code }} />
+              <CableCell cable={item.cable} code={item.cable.code} />
+            </div>
             {item.sharedName ? (
               <p className="text-muted-foreground text-xs">
                 Estimada {item.cable.plannedReel}: el drum {drum} está en varios trozos

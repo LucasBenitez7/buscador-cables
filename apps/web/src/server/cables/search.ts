@@ -28,6 +28,7 @@ import {
 } from "@/server/activity/history-start";
 import { escapeLike } from "@/server/like";
 import { findSubtreeIds } from "@/server/locations/service";
+import { cableIdsOfReel } from "@/server/reels/service";
 
 export type CableSearchItem = {
   id: string;
@@ -139,7 +140,15 @@ async function buildConditions(search: CableSearch, fuzzy: boolean): Promise<Pri
   }
 
   if (search.type) conditions.push(Prisma.sql`c."typeId" = ${search.type}`);
-  if (search.reel) conditions.push(Prisma.sql`c."reel" = ${search.reel}`);
+  if (search.reel) {
+    // Cualquier nombre de la bobina (número, drum o la solicitud que se ve en «Bobinas»): sus
+    // cables, tirados de ella o estimados para ella, como en su ficha.
+    const ids = await cableIdsOfReel(search.reel);
+    if (ids.length === 0) {
+      return null;
+    }
+    conditions.push(Prisma.sql`c."id" = ANY(${ids})`);
+  }
   if (search.color) conditions.push(Prisma.sql`c."colorId" = ${search.color}`);
   if (search.manufacturer) conditions.push(Prisma.sql`c."manufacturerId" = ${search.manufacturer}`);
   if (search.installation) {
@@ -156,17 +165,24 @@ async function buildConditions(search: CableSearch, fuzzy: boolean): Promise<Pri
   if (search.level) {
     conditions.push(Prisma.sql`c."level" = ${search.level}::"CableLevel"`);
   }
-  if (search.tray && search.loose) {
-    // Cables whose loose end waits in that tray.
-    conditions.push(
-      Prisma.sql`c."looseEndTrayId" = (SELECT t."id" FROM "tray" t WHERE t."code" = ${search.tray})`,
-    );
-  } else if (search.tray) {
-    // Cables whose planned route goes through that tray.
-    conditions.push(Prisma.sql`EXISTS (
-      SELECT 1 FROM "cable_route_step" s JOIN "tray" t ON t."id" = s."trayId"
-      WHERE s."cableId" = c."id" AND t."code" = ${search.tray}
-    )`);
+  if (search.tray) {
+    // El código entero; si ninguna bandeja lo tiene, las que lo contienen («SZ…», un trozo).
+    const exact = (await prisma.tray.count({ where: { code: search.tray } })) > 0;
+    const trays = exact
+      ? Prisma.sql`t."code" = ${search.tray}`
+      : Prisma.sql`t."code" ILIKE ${likeContains(search.tray)}`;
+    if (search.loose) {
+      // Cables whose loose end waits in that tray.
+      conditions.push(
+        Prisma.sql`c."looseEndTrayId" IN (SELECT t."id" FROM "tray" t WHERE ${trays})`,
+      );
+    } else {
+      // Cables whose planned route goes through that tray.
+      conditions.push(Prisma.sql`EXISTS (
+        SELECT 1 FROM "cable_route_step" s JOIN "tray" t ON t."id" = s."trayId"
+        WHERE s."cableId" = c."id" AND ${trays}
+      )`);
+    }
   } else if (search.loose) {
     conditions.push(Prisma.sql`c."looseEndTrayId" IS NOT NULL`);
   }

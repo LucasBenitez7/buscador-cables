@@ -64,6 +64,19 @@ test.describe("supervisora", () => {
     await expect(pulls.getByRole("link", { name: CABLES.excel.code })).toHaveCount(2);
     await expect(pulls).toContainText("de 500 m a 440 m");
 
+    // Sus tiradas se eligen como cualquier lista: dos tiradas, un solo cable para guardar.
+    await page.getByRole("button", { name: "Seleccionar" }).first().click();
+    await page.getByLabel("Seleccionar todas").check();
+    await expect(page.getByRole("region", { name: "Elegidos" })).toContainText("2 elegidos");
+    await page.getByRole("button", { name: "Cancelar" }).click();
+
+    // Sus cables en el buscador, por el nombre que se ve en «Bobinas» (la solicitud).
+    await page.getByRole("link", { name: "Ver sus cables en el buscador" }).click();
+    await expect(page).toHaveURL(/\/cables\?reel=EJ-DRUM/);
+    await expect(page.getByText("Cables de la bobina")).toBeVisible();
+    await expect(page.getByRole("link", { name: "B-E2E-01 · EJ-DRUM 01" })).toBeVisible();
+    await expect(page.getByRole("link", { name: CABLES.excel.code }).first()).toBeVisible();
+
     // La lista: todas las del Excel, y la que gastó más de lo que tenía, para revisar.
     await page.goto("/reels");
     await expect(page.getByText("3 bobinas")).toBeVisible();

@@ -2,7 +2,9 @@ import "server-only";
 import { prisma } from "@cables/db";
 import type { saveItemsSchema, moveSavedItemsSchema } from "@cables/shared";
 import {
+  REEL_KIND_LABELS,
   SAVED_FOLDERS_MAX,
+  SAVED_KINDS,
   SAVED_ITEMS_MAX,
   type ConnectionStatus,
   type InstallationStatus,
@@ -13,6 +15,7 @@ import {
 } from "@cables/shared";
 import type { z } from "zod";
 import { isPrismaError } from "@/server/prisma-errors";
+import { reelLabel } from "@/server/reels/service";
 
 /** A message meant for the person (a name already used, a folder that is gone…). */
 export class SavedServiceError extends Error {}
@@ -43,11 +46,14 @@ export async function listFolders(userId: string): Promise<SavedFolderSummary[]>
   return folders.sort(byName).map((folder) => {
     const of = (kind: SavedKind) =>
       counts.find((row) => row.folderId === folder.id && row.kind === kind)?._count._all ?? 0;
-    const folderCounts = { CABLE: of("CABLE"), TRAY: of("TRAY"), EQUIPMENT: of("EQUIPMENT") };
+    const folderCounts = Object.fromEntries(SAVED_KINDS.map((kind) => [kind, of(kind)])) as Record<
+      SavedKind,
+      number
+    >;
     return {
       ...folder,
       counts: folderCounts,
-      total: folderCounts.CABLE + folderCounts.TRAY + folderCounts.EQUIPMENT,
+      total: SAVED_KINDS.reduce((sum, kind) => sum + folderCounts[kind], 0),
     };
   });
 }
@@ -71,6 +77,16 @@ export type SavedTray = {
   voltageLevel: number | null;
 };
 export type SavedEquipment = { itemId: string; equipment: string; cables: number };
+/** A reel; one the Excel no longer brings stays, without its link. */
+export type SavedReel = {
+  itemId: string;
+  id: string;
+  /** «26 · EJ-DRUM 10»; «Bobina que ya no está» when it is gone. */
+  label: string;
+  /** «Eléctrico · N2XS(F)2Y 1x400»: its file and its cable. */
+  detail: string | null;
+  gone: boolean;
+};
 
 export type SavedFolderDetail = {
   id: string;
@@ -78,6 +94,7 @@ export type SavedFolderDetail = {
   cables: SavedCable[];
   trays: SavedTray[];
   equipment: SavedEquipment[];
+  reels: SavedReel[];
 };
 
 /** One folder of this person with what it holds, each kind by code. Null if it is not theirs. */
@@ -93,7 +110,7 @@ export async function getFolder(userId: string, id: string): Promise<SavedFolder
   const itemIds = new Map(folder.items.map((item) => [`${item.kind}:${item.key}`, item.id]));
   const itemIdOf = (kind: SavedKind, key: string) => itemIds.get(`${kind}:${key}`)!;
 
-  const [cables, trays, equipment] = await Promise.all([
+  const [cables, trays, equipment, reels] = await Promise.all([
     prisma.cable.findMany({
       where: { id: { in: keysOf("CABLE") } },
       select: {
@@ -112,8 +129,13 @@ export async function getFolder(userId: string, id: string): Promise<SavedFolder
       select: { code: true, kind: true, voltageLevel: true },
     }),
     countEquipmentCables(keysOf("EQUIPMENT")),
+    prisma.reel.findMany({
+      where: { id: { in: keysOf("REEL") } },
+      select: { id: true, kind: true, tag: true, drum: true, request: true, description: true },
+    }),
   ]);
 
+  const reelById = new Map(reels.map((reel) => [reel.id, reel]));
   const trayByCode = new Map(trays.map((tray) => [tray.code, tray]));
   return {
     id: folder.id,
@@ -141,6 +163,31 @@ export async function getFolder(userId: string, id: string): Promise<SavedFolder
         cables: equipment.get(tag.toUpperCase()) ?? 0,
       }))
       .sort((a, b) => a.equipment.localeCompare(b.equipment, "es", { numeric: true })),
+    // Una bobina que el Excel ya no trae se sigue viendo, sin enlace, para poder quitarla.
+    reels: keysOf("REEL")
+      .map((id) => {
+        const reel = reelById.get(id);
+        return reel
+          ? {
+              itemId: itemIdOf("REEL", id),
+              id,
+              label: reelLabel(reel),
+              detail: [REEL_KIND_LABELS[reel.kind], reel.description].filter(Boolean).join(" · "),
+              gone: false,
+            }
+          : {
+              itemId: itemIdOf("REEL", id),
+              id,
+              label: "Bobina que ya no está",
+              detail: "El Excel del día ya no la trae",
+              gone: true,
+            };
+      })
+      .sort(
+        (a, b) =>
+          Number(a.gone) - Number(b.gone) ||
+          a.label.localeCompare(b.label, "es", { numeric: true }),
+      ),
   };
 }
 
@@ -351,21 +398,23 @@ function normalize(refs: SavedRef[]): SavedRef[] {
   return [...new Map(tidy.map((ref) => [`${ref.kind}:${ref.key}`, ref])).values()];
 }
 
-/** Only what exists: active cables (by id), trays (by code) and equipment with cables. */
+/** Only what exists: active cables (by id), trays (by code), equipment with cables and reels. */
 async function existingRefs(refs: SavedRef[]): Promise<SavedRef[]> {
   const keys = (kind: SavedKind) => refs.filter((ref) => ref.kind === kind).map((ref) => ref.key);
-  const [cables, trays, equipment] = await Promise.all([
+  const [cables, trays, equipment, reels] = await Promise.all([
     prisma.cable.findMany({
       where: { id: { in: keys("CABLE") }, ...ACTIVE },
       select: { id: true },
     }),
     prisma.tray.findMany({ where: { code: { in: keys("TRAY") } }, select: { code: true } }),
     countEquipmentCables(keys("EQUIPMENT")),
+    prisma.reel.findMany({ where: { id: { in: keys("REEL") } }, select: { id: true } }),
   ]);
   const found = new Set([
     ...cables.map((cable) => `CABLE:${cable.id}`),
     ...trays.map((tray) => `TRAY:${tray.code}`),
     ...[...equipment.keys()].map((tag) => `EQUIPMENT:${tag}`),
+    ...reels.map((reel) => `REEL:${reel.id}`),
   ]);
   return refs.filter((ref) => found.has(`${ref.kind}:${ref.key}`));
 }

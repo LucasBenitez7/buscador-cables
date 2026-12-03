@@ -7,6 +7,7 @@ import { FormActions } from "@/components/form-actions";
 import { usePendingNavigation } from "@/components/pending-list";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { SearchInput } from "@/components/ui/search-input";
 import { Label } from "@/components/ui/label";
 import { NativeSelect } from "@/components/ui/native-select";
 
@@ -107,13 +108,14 @@ export function FilterForm({ action, label, fields, keep = {}, active = false, a
                       </option>
                     ))}
                   </NativeSelect>
+                ) : field.kind === "date" ? (
+                  <Input id={id} name={field.name} type="date" defaultValue={field.value ?? ""} />
                 ) : (
-                  <Input
+                  <SearchInput
                     id={id}
                     name={field.name}
-                    type={field.kind === "date" ? "date" : "search"}
                     defaultValue={field.value ?? ""}
-                    placeholder={field.kind === "text" ? field.placeholder : undefined}
+                    placeholder={field.placeholder}
                     autoComplete="off"
                     maxLength={120}
                   />
