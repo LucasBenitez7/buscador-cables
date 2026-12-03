@@ -134,6 +134,10 @@
   body {
     @apply bg-background text-foreground;
   }
+  /* La ✕ del navegador en los buscadores, fuera: `SearchInput` pone la suya, igual en todos. */
+  input[type="search"]::-webkit-search-cancel-button {
+    appearance: none;
+  }
 
   /*
    * Tailwind 4 deja los botones con el cursor por defecto. Todo lo que se pulsa lleva la mano;

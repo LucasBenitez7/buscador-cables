@@ -99,7 +99,6 @@ export function QuickSearch() {
             scope="HOME"
             id={inputId}
             name="q"
-            type="search"
             value={query}
             onChange={(event) => setQuery(event.target.value)}
             onValueChange={setQuery}

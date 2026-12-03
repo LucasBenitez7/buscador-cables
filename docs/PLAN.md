@@ -1163,6 +1163,7 @@ Decisiones:
       cuenta); desbloquear la deja pendiente. Cada cosa queda en el historial y tiene su filtro.
 - [x] Historial de búsquedas en los buscadores de inicio, cables, bandejas, equipos, bobinas y
       ubicaciones: tocar una la busca, la flecha la pone en el buscador y la ✕ la quita.
+- [x] Se ven 6 búsquedas recientes, y cada buscador tiene su ✕ para borrar lo escrito.
 
 ---
 

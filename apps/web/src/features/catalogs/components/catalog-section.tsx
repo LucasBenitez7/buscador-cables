@@ -5,6 +5,7 @@ import { useState, useTransition, type FormEvent } from "react";
 import { CATALOG_LABELS, type CatalogItem, type CatalogKind } from "@cables/shared";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { SearchInput } from "@/components/ui/search-input";
 import {
   createCatalogItemAction,
   deleteCatalogItemAction,
@@ -85,13 +86,12 @@ export function CatalogSection({ kind, items }: Props) {
         <div className="space-y-2">
           {items.length > FILTER_FROM ? (
             <div className="flex flex-wrap items-center gap-3">
-              <Input
-                type="search"
+              <SearchInput
                 aria-label={`Buscar en ${labels.plural.toLowerCase()}`}
                 placeholder={`Buscar en ${labels.plural.toLowerCase()}…`}
                 value={filter}
                 onChange={(event) => setFilter(event.target.value)}
-                className="sm:max-w-sm"
+                containerClassName="sm:max-w-sm"
               />
               {needle ? (
                 <span className="text-muted-foreground text-xs">

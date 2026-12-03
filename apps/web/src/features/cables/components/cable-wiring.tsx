@@ -19,6 +19,7 @@ import {
 } from "@cables/shared";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { SearchInput } from "@/components/ui/search-input";
 import { Label } from "@/components/ui/label";
 import { NativeSelect } from "@/components/ui/native-select";
 import { Textarea } from "@/components/ui/textarea";
@@ -262,9 +263,8 @@ export function CableWiring({ cableId, version, wires, jumpers, equipment, canEd
       >
         <div className="space-y-1.5">
           <Label htmlFor={`${switchId}-query`}>Buscar hilo o borna</Label>
-          <Input
+          <SearchInput
             id={`${switchId}-query`}
-            type="search"
             value={query}
             onChange={(event) => setQuery(event.target.value)}
             placeholder="BN, X51, 12…"
