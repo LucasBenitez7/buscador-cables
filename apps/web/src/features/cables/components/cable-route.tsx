@@ -25,7 +25,7 @@ const looseEndText = (end: CableEndSide) =>
 /** Both ends of the cable as the project lists give them: equipment first, it is what people look for. */
 export function CableEnds({ ends, state }: Pick<CableDetail, "ends" | "state">) {
   return (
-    <div className="grid gap-3 sm:grid-cols-2">
+    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
       {(["ORIGIN", "DESTINATION"] as const).map((side) => (
         <EndCard
           key={side}
@@ -99,7 +99,7 @@ function EndCard({
           <span className="text-muted-foreground">Equipo sin indicar</span>
         )}
       </p>
-      <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5 text-sm">
+      <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-0.5 text-sm">
         {rows
           .filter(([, value]) => value)
           .map(([label, value, code, href]) => (

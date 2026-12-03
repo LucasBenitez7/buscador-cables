@@ -20,7 +20,7 @@ export default async function ImportPage() {
     <div className="space-y-6">
       <h1 className="text-2xl font-semibold tracking-tight">Excel</h1>
       <UploadExcelForm />
-      <div className="grid gap-4 md:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
         {overview.map((item) => (
           <KindCard key={item.kind} item={item} />
         ))}

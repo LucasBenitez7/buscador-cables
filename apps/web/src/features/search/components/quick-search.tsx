@@ -139,7 +139,7 @@ export function QuickSearch() {
 function ResultGroups({ query, results }: { query: string; results: QuickSearchResults }) {
   const q = encodeURIComponent(query);
   return (
-    <div className="grid gap-4 md:grid-cols-2">
+    <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
       {results.cables.length > 0 ? (
         <Group
           title={results.cablesFuzzy ? "Cables con código parecido" : "Cables"}

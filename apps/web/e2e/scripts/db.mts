@@ -145,6 +145,7 @@ async function prepare() {
         level: cable.level,
         originEquipment: cable.ends[0],
         destinationEquipment: cable.ends[1],
+        ...("description" in cable ? { description: cable.description } : {}),
         ...loose,
         typeId: type.id,
         colorId: color.id,

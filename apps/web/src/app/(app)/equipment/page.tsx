@@ -90,7 +90,7 @@ export default async function EquipmentSearchPage({
 
           <PendingResults className="space-y-3">
             <SelectionControl />
-            <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
               {matches.map((match) => (
                 <li
                   key={match.equipment}

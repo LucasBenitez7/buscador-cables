@@ -129,7 +129,7 @@ export default async function ReelsPage({ searchParams }: { searchParams: Search
                 : "Todavía no hay bobinas: llegan con los Excel."}
             </p>
           ) : (
-            <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
               {result.items.map((reel) => {
                 const badge = reel.state ? REEL_STATE_BADGE[reel.state] : null;
                 const name = reel.tag ?? reel.drum ?? "";
