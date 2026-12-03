@@ -7,7 +7,7 @@ import { FormActions } from "@/components/form-actions";
 import { ListSummary } from "@/components/list-summary";
 import { usePendingNavigation } from "@/components/pending-list";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { SearchInput } from "@/components/ui/search-input";
 import { Label } from "@/components/ui/label";
 import { NativeSelect } from "@/components/ui/native-select";
 import { SearchHistoryInput } from "@/features/search-history/components/search-history-input";
@@ -133,7 +133,6 @@ export function ListToolbar({
               scope={search.history}
               id={idOf(search.name)}
               name={search.name}
-              type="search"
               defaultValue={search.value ?? ""}
               placeholder={search.placeholder}
               maxLength={search.maxLength}
@@ -143,10 +142,9 @@ export function ListToolbar({
               entryClassName={search.mono ? "font-mono uppercase" : undefined}
             />
           ) : (
-            <Input
+            <SearchInput
               id={idOf(search.name)}
               name={search.name}
-              type="search"
               defaultValue={search.value ?? ""}
               placeholder={search.placeholder}
               maxLength={search.maxLength}

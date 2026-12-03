@@ -13,7 +13,7 @@ import {
 } from "react";
 import { flushSync } from "react-dom";
 import { matchSearchHistory, normalizeSearch, type SearchScope } from "@cables/shared";
-import { Input } from "@/components/ui/input";
+import { SearchInput } from "@/components/ui/search-input";
 import {
   deleteSearchAction,
   listSearchHistoryAction,
@@ -21,7 +21,7 @@ import {
 } from "@/features/search-history/actions";
 import { knownSearchHistory as known } from "@/features/search-history/cache";
 
-type Props = Omit<ComponentProps<typeof Input>, "ref"> & {
+type Props = Omit<ComponentProps<typeof SearchInput>, "ref"> & {
   /** Which box this is: each one keeps its own recent searches. */
   scope: SearchScope;
   /** For a controlled box (`value`): how the history changes its text. */
@@ -166,7 +166,7 @@ export function SearchHistoryInput({
 
   return (
     <div ref={wrapper} className="relative min-w-0 flex-1" onBlur={closeIfLeaving}>
-      <Input
+      <SearchInput
         {...inputProps}
         ref={input}
         aria-controls={shown.length > 0 ? listId : undefined}

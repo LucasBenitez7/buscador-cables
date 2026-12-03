@@ -58,6 +58,20 @@ describe("SearchHistoryInput", () => {
     expect(within(await recent()).queryByText("99XAT10W2005")).toBeNull();
   });
 
+  it("shows every recent search again when the ✕ of the box empties it", async () => {
+    const onSubmit = vi.fn();
+    const box = await renderBox(onSubmit);
+    fireEvent.focus(box);
+    fireEvent.change(box, { target: { value: "bom" } });
+    expect(within(await recent()).queryByText("99XAT10W2005")).toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: "Borrar el texto" }));
+
+    expect(box.value).toBe("");
+    expect(within(await recent()).getByText("99XAT10W2005")).toBeInTheDocument();
+    expect(onSubmit).not.toHaveBeenCalled();
+  });
+
   it("searches a recent one when touched, and keeps it", async () => {
     const onSubmit = vi.fn();
     const box = await renderBox(onSubmit);
