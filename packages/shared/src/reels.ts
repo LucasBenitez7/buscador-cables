@@ -224,6 +224,95 @@ export function reelTotals(
 }
 
 // ---------------------------------------------------------------------------
+// The cables of a reel, for the «Bobina» filter of «Cables»
+// ---------------------------------------------------------------------------
+
+/** A reel with every name people call it: number, drum, request («EJ-DRUM 10») and code. */
+export type NamedReel = ReelRef & { key: string; request: string | null; code: string | null };
+
+const reelNames = (reel: NamedReel) =>
+  [reel.tag, reel.drum, reel.request, reel.code].filter((name): name is string => name !== null);
+
+/**
+ * The reels a text names: the ones with exactly that name («26», a drum, «EJ-DRUM 10»), or,
+ * when none has it, the ones whose names contain every word of it («ej-drum»). The same way
+ * «Bobinas» finds them, but only by their names: the cable type has its own filter.
+ */
+export function reelsNamed<Reel extends NamedReel>(reels: readonly Reel[], text: string): Reel[] {
+  const wanted = normalizeText(text);
+  if (wanted === "") return [];
+  const exact = reels.filter((reel) =>
+    reelNames(reel).some((name) => normalizeText(name) === wanted),
+  );
+  if (exact.length > 0) return exact;
+  const words = wanted.split(" ");
+  return reels.filter((reel) => {
+    const names = normalizeText(reelNames(reel).join(" "));
+    return words.every((word) => names.includes(word));
+  });
+}
+
+/** A cable as the «Bobina» filter needs it: its real and planned reels. */
+export type ReelFilterCable = Pick<ReelCable, "id" | "code" | "kind" | "plannedReel"> & {
+  reel: string | null;
+};
+
+/**
+ * The cables of the reels a text names (`reelsNamed`), as the reel pages show them: the ones
+ * pulled from them (by the pullings of the Excel or by their real reel) and the ones planned
+ * for them. A cable whose real or planned reel is written exactly as the text also counts,
+ * even when that name is no reel of the Excel; and when nothing at all matches, the cables
+ * whose reel contains the text. Empty when no cable is any of them.
+ */
+export function cablesOfReelsNamed(input: {
+  text: string;
+  reels: readonly NamedReel[];
+  pulls: readonly Pick<ReelPullRef, "kind" | "tag" | "drum" | "code" | "circuit">[];
+  cables: readonly ReelFilterCable[];
+}): Set<string> {
+  const { text, reels, pulls, cables } = input;
+  const chosen = new Set(reelsNamed(reels, text).map((reel) => reel.id));
+  const found = new Set<string>();
+
+  if (chosen.size > 0) {
+    const byCode = new Map(cables.map((cable) => [cable.code, cable.id]));
+    const find = createPullReelFinder(reels);
+    for (const pull of pulls) {
+      const reelId = find(pull);
+      if (reelId === null || !chosen.has(reelId)) continue;
+      const code = pullCableCode(pull, (value) => byCode.has(value));
+      if (code !== null) found.add(byCode.get(code)!);
+    }
+    const match = createReelMatcher(reels);
+    for (const cable of cables) {
+      const named = [...match(cable.kind, cable.reel), ...match(cable.kind, cable.plannedReel)];
+      if (named.some((item) => item.reelIds.some((id) => chosen.has(id)))) found.add(cable.id);
+    }
+  }
+
+  // El nombre tal cual, aunque no sea una bobina de los Excel («B-101» y no «B-1010»).
+  const [typed] = reelIds(text);
+  if (typed !== undefined) {
+    for (const cable of cables) {
+      if ([...reelIds(cable.reel), ...reelIds(cable.plannedReel)].includes(typed)) {
+        found.add(cable.id);
+      }
+    }
+  }
+
+  if (found.size === 0 && chosen.size === 0) {
+    const wanted = normalizeText(text);
+    for (const cable of cables) {
+      const names = [cable.reel, cable.plannedReel].filter((name) => name !== null);
+      if (wanted !== "" && names.some((name) => normalizeText(name).includes(wanted))) {
+        found.add(cable.id);
+      }
+    }
+  }
+  return found;
+}
+
+// ---------------------------------------------------------------------------
 // The state of a reel
 // ---------------------------------------------------------------------------
 

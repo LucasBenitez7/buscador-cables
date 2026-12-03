@@ -262,6 +262,14 @@ describe("searchCables: project data filters", () => {
     expect(await codes({ loose: "1" })).toEqual(["99XAT10W2010"]);
   });
 
+  it("takes a piece of a tray code when no tray has the whole code", async () => {
+    // «L22036» no es una bandeja: las que lo contienen.
+    expect(await codes({ tray: "l22036" })).toEqual(await codes({ tray: "99UXA00L22036" }));
+    expect(await codes({ tray: "c2010" })).toEqual(["99XAB10T1-W8001", "99XAT10W2002"]);
+    expect(await codes({ tray: "L220", loose: "1" })).toEqual(["99XAT10W2010"]);
+    expect(await codes({ tray: "99UXZ" })).toEqual([]);
+  });
+
   it("returns the level and the equipment of each result", async () => {
     const [cable] = (await searchCables(parseCableSearch({ q: "99BMA" }))).items;
 

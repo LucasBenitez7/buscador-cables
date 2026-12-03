@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { reelKey } from "./excel-reels";
 import {
+  cablesOfReelsNamed,
   createPullReelFinder,
   createReelMatcher,
   excelKindOfLevel,
@@ -9,8 +10,12 @@ import {
   pullCableCode,
   reelState,
   reelTotals,
+  reelsNamed,
   reelsQuery,
+  type NamedReel,
   type ReelCable,
+  type ReelFilterCable,
+  type ReelPullRef,
   type ReelRef,
 } from "./reels";
 
@@ -197,6 +202,102 @@ describe("pendingByReel and reelTotals", () => {
       pendingPulls: 0,
       pendingM: 0,
     });
+  });
+});
+
+describe("reelsNamed and cablesOfReelsNamed", () => {
+  const NAMED: NamedReel[] = [
+    ...KEYED.map((reel) => ({ ...reel, request: null, code: null })),
+    {
+      id: "e30",
+      kind: "ELECTRICAL",
+      key: "T:30",
+      drum: "EX99030",
+      tag: "30",
+      request: "EJ-DRUM 10",
+      code: null,
+    },
+    {
+      id: "e31",
+      kind: "ELECTRICAL",
+      key: "T:31",
+      drum: "EX99031",
+      tag: "31",
+      request: "EJ-DRUM-21",
+      code: null,
+    },
+  ];
+  const cable = (id: string, values: Partial<ReelFilterCable> = {}): ReelFilterCable => ({
+    id,
+    code: id,
+    kind: "ELECTRICAL",
+    reel: null,
+    plannedReel: null,
+    ...values,
+  });
+  const ids = (text: string, cables: ReelFilterCable[], pulls: ReelPullRef[] = []) =>
+    [...cablesOfReelsNamed({ text, reels: NAMED, pulls, cables })].sort();
+
+  it("finds a reel by its exact name first, by any of its names", () => {
+    expect(reelsNamed(NAMED, "ej-drum 10").map((reel) => reel.id)).toEqual(["e30"]);
+    expect(reelsNamed(NAMED, "EX99031").map((reel) => reel.id)).toEqual(["e31"]);
+    // «26» es el número de dos bobinas, una de cada Excel; no las que lo contienen.
+    expect(reelsNamed(NAMED, "26").map((reel) => reel.id)).toEqual(["e26", "i26"]);
+  });
+
+  it("finds every reel whose names contain the words when none has that name", () => {
+    expect(reelsNamed(NAMED, "ej-drum").map((reel) => reel.id)).toEqual(["e30", "e31"]);
+    expect(reelsNamed(NAMED, "  ")).toEqual([]);
+  });
+
+  it("gives the cables pulled from the reels, by the Excel or by their real reel", () => {
+    const pulls = [
+      {
+        id: "p1",
+        kind: "ELECTRICAL",
+        row: 2,
+        code: "99XAA01W001",
+        conductor: null,
+        circuit: null,
+        tag: "30",
+        drum: null,
+        startM: null,
+        endM: null,
+        pulledM: 40,
+        pulledOn: null,
+      },
+    ] satisfies ReelPullRef[];
+    const cables = [
+      cable("99XAA01W001"),
+      cable("99XAA02W001", { reel: "31" }),
+      cable("99XAA03W001", { reel: "26" }),
+    ];
+    // Lo que se ve en «Bobinas» (la solicitud) encuentra sus cables, aunque el cable diga «30».
+    expect(ids("EJ-DRUM 10", cables, pulls)).toEqual(["99XAA01W001"]);
+    expect(ids("ej-drum", cables, pulls)).toEqual(["99XAA01W001", "99XAA02W001"]);
+  });
+
+  it("gives the cables planned for the reels, only of their own file", () => {
+    const cables = [
+      cable("99XAA04W001", { plannedReel: "30" }),
+      cable("99XAA05W001", { kind: "INSTRUMENTATION", plannedReel: "30" }),
+    ];
+    expect(ids("EJ-DRUM 10", cables)).toEqual(["99XAA04W001"]);
+  });
+
+  it("gives the cables with that exact name even when it is no reel of the Excel", () => {
+    const cables = [
+      cable("A", { reel: "B-101" }),
+      cable("B", { reel: "b-101" }),
+      cable("C", { reel: "B-1010" }),
+    ];
+    expect(ids("B-101", cables)).toEqual(["A", "B"]);
+  });
+
+  it("gives the cables whose reel contains the text when nothing else matches", () => {
+    const cables = [cable("A", { reel: "PEND-77" }), cable("B", { plannedReel: "PEND-770" })];
+    expect(ids("pend-7", cables)).toEqual(["A", "B"]);
+    expect(ids("XYZ", cables)).toEqual([]);
   });
 });
 

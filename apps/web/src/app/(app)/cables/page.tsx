@@ -18,6 +18,7 @@ import { SearchResults } from "@/features/search/components/search-results";
 import { deletedCableCode } from "@/lib/route-params";
 import { getSearchOptions, searchCables } from "@/server/cables/search";
 import { getReelStatus } from "@/server/meters/service";
+import { reelsNamedBy } from "@/server/reels/service";
 import { requireUser } from "@/server/session";
 
 export const metadata: Metadata = { title: "Cables" };
@@ -33,10 +34,11 @@ export default async function CablesPage({ searchParams }: { searchParams: Searc
   const deleted = deletedCableCode(params.deleted);
   // Solo quien puede registrar alguna acción ve la columna "Acción" (los VIEWER, no).
   const canAct = CABLE_FIELD_ACTIONS.some((action) => canRunCableAction(user, action));
-  const [result, options, reelStatus] = await Promise.all([
+  const [result, options, reelStatus, reels] = await Promise.all([
     searchCables(search),
     getSearchOptions(),
     search.reel ? getReelStatus(search.reel) : null,
+    search.reel ? reelsNamedBy(search.reel) : [],
   ]);
 
   return (
@@ -59,6 +61,7 @@ export default async function CablesPage({ searchParams }: { searchParams: Searc
       {search.reel ? (
         <ReelNotice
           reel={search.reel}
+          reels={reels}
           status={reelStatus}
           clearHref={`/cables${cableSearchQuery(search, { reel: undefined, page: undefined })}`}
         />

@@ -225,6 +225,6 @@ export async function getMetersDeviation(): Promise<MetersDeviation> {
 export async function getReelStatus(reel: string): Promise<string | null> {
   const rows = await prisma.$queryRaw<{ status: string | null }[]>`
     SELECT string_agg(DISTINCT c."reelStatus", ' · ') AS status
-    FROM cable c WHERE c."deletedAt" IS NULL AND c."reel" = ${reel}`;
+    FROM cable c WHERE c."deletedAt" IS NULL AND upper(trim(c."reel")) = upper(trim(${reel}))`;
   return rows[0]?.status ?? null;
 }
