@@ -18,7 +18,7 @@ export type SearchScope = (typeof SEARCH_SCOPES)[number];
 /** How many are kept per box: the older ones go. */
 export const SEARCH_HISTORY_KEEP = 20;
 /** How many show under the box at once. */
-export const SEARCH_HISTORY_SHOWN = 8;
+export const SEARCH_HISTORY_SHOWN = 6;
 export const SEARCH_HISTORY_MAX_LENGTH = 100;
 
 /** Trimmed and with single spaces: "  99UXA   2 " and "99UXA 2" are the same search. */
