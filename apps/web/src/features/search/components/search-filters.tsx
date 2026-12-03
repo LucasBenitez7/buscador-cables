@@ -98,7 +98,6 @@ export function SearchFilters({ search, options }: Props) {
             scope="CABLES"
             id="q"
             name="q"
-            type="search"
             defaultValue={search.q ?? ""}
             placeholder="99xat10w2005, 99BMA, bomba…"
             autoComplete="off"
