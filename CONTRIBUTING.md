@@ -151,21 +151,22 @@ gh release create vX.Y.Z --verify-tag --title "vX.Y.Z" --notes "..."
 
 ### Pendiente de publicar (anotado el 2026-12-03)
 
-Se trabajó desde el móvil, sin acceso para publicar tags. Quien retome, en este orden y con el
-OK del responsable:
+Se trabajó desde el móvil, sin acceso para publicar tags ni borrar ramas. Las dos versiones ya
+están en `main` y en producción; solo falta publicarlas. Quien retome, en este orden y con el
+OK del responsable (`git fetch` antes):
 
-1. **`v1.11.1`**: ya está en `main` desde #112 (commit de merge `5078d9b`), sin tag ni GitHub
-   Release. Tag anotado sobre ese commit (no sobre el `main` de ese momento si ya avanzó) y
-   release con las notas de la descripción de #112. Añadir su fila a la tabla de arriba.
-2. **`v1.12.0`**: el PR de `fix/reel-filter-selection` a `dev` (filtro «Bobina» por cualquier
-   nombre, «Bandeja» por una parte del código, «Seleccionar» y guardados en «Bobinas», ✕ en
-   todos los filtros de texto). Trae **una migración** (`20261203100000_saved_reels`, añade
-   `REEL` a `SavedKind`): `pnpm db:deploy` en producción al desplegar. Cuando el responsable
-   lo pida: PR de release `dev` → `main`, tag `v1.12.0` sobre su merge, release y fila en la
-   tabla. Después, borrar esta sección.
-
-Los PR #38, #43 y #51 llevaron mejoras a producción sin tag propio; quedan incluidas en la
-versión siguiente.
+1. **`v1.11.1`** sobre `5078d9b` (merge de #112), no sobre el `main` actual:
+   `git tag -a v1.11.1 5078d9b -m "v1.11.1: …"`, `git push origin v1.11.1` y su GitHub Release
+   con las notas de la descripción de #112.
+2. **`v1.12.0`** sobre `12721d6` (merge de #114, release de #113): el mismo proceso, con las
+   notas de la descripción de #114. Trajo la migración `20261203100000_saved_reels`, que Vercel
+   ya aplicó al desplegar.
+3. Añadir las dos filas a la tabla de arriba: `v1.11.1` · #112 · «Búsquedas recientes, ✕ en
+   los buscadores y textos largos en el móvil»; `v1.12.0` · #114 · «Filtro de bobina por
+   cualquier nombre, seleccionar y guardar bobinas».
+4. Borrar en GitHub las ramas `fix/reel-filter-selection`, `claude/nifty-feynman-71zdop` y
+   `docs/pending-tags`.
+5. Borrar esta sección (en el mismo PR de docs de las filas).
 
 ## Commits — Conventional Commits (en inglés)
 
