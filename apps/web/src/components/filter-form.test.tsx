@@ -42,7 +42,7 @@ describe("FilterForm", () => {
     const more = screen.getByRole("button", { name: "Más filtros (1)" });
     expect(more).toHaveAttribute("aria-expanded", "false");
     expect(screen.getByLabelText("Punta aquí").parentElement).toHaveClass("max-md:hidden");
-    expect(screen.getByLabelText("Cable").parentElement).not.toHaveClass("max-md:hidden");
+    expect(screen.getByText("Cable").parentElement).not.toHaveClass("max-md:hidden");
 
     fireEvent.click(more);
     expect(screen.getByRole("button", { name: "Menos filtros (1)" })).toHaveAttribute(
@@ -50,6 +50,23 @@ describe("FilterForm", () => {
       "true",
     );
     expect(screen.getByLabelText("Punta aquí").parentElement).not.toHaveClass("max-md:hidden");
+  });
+
+  it("gives each text filter a ✕ to empty it, as every search box", () => {
+    render(
+      <FilterForm
+        action="/admin/users"
+        label="Buscar usuarios"
+        fields={[{ kind: "text", name: "q", label: "Nombre o correo", value: "ana" }]}
+      />,
+    );
+    const box = screen.getByRole("searchbox", { name: "Nombre o correo" });
+    expect(box).toHaveValue("ana");
+
+    fireEvent.click(screen.getByRole("button", { name: "Borrar el texto" }));
+
+    expect(box).toHaveValue("");
+    expect(screen.queryByRole("button", { name: "Borrar el texto" })).toBeNull();
   });
 
   it("has nothing to fold with a single field", () => {

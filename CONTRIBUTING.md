@@ -149,6 +149,21 @@ gh release create vX.Y.Z --verify-tag --title "vX.Y.Z" --notes "..."
 | `v1.10.2` | #103        | Teselas de los planos en la caché del navegador y cross-spawn 7.1.2 |
 | `v1.11.0` | #107        | Solicitudes de cuenta (ignorar, bloquear) e historial de búsquedas  |
 
+### Pendiente de publicar (anotado el 2026-12-03)
+
+Se trabajó desde el móvil, sin acceso para publicar tags. Quien retome, en este orden y con el
+OK del responsable:
+
+1. **`v1.11.1`**: ya está en `main` desde #112 (commit de merge `5078d9b`), sin tag ni GitHub
+   Release. Tag anotado sobre ese commit (no sobre el `main` de ese momento si ya avanzó) y
+   release con las notas de la descripción de #112. Añadir su fila a la tabla de arriba.
+2. **`v1.12.0`**: el PR de `fix/reel-filter-selection` a `dev` (filtro «Bobina» por cualquier
+   nombre, «Bandeja» por una parte del código, «Seleccionar» y guardados en «Bobinas», ✕ en
+   todos los filtros de texto). Trae **una migración** (`20261203100000_saved_reels`, añade
+   `REEL` a `SavedKind`): `pnpm db:deploy` en producción al desplegar. Cuando el responsable
+   lo pida: PR de release `dev` → `main`, tag `v1.12.0` sobre su merge, release y fila en la
+   tabla. Después, borrar esta sección.
+
 Los PR #38, #43 y #51 llevaron mejoras a producción sin tag propio; quedan incluidas en la
 versión siguiente.
 

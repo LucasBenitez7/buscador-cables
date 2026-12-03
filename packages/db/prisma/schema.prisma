@@ -924,6 +924,7 @@ enum SavedKind {
   CABLE
   TRAY
   EQUIPMENT
+  REEL
 }
 
 /// Una carpeta de guardados de una persona (un solo nivel). Nadie más la ve.
@@ -940,8 +941,8 @@ model SavedFolder {
   @@map("saved_folder")
 }
 
-/// Algo guardado en una carpeta. `key`: el id del cable, el código de la bandeja o el código
-/// del equipo (los equipos no tienen tabla: son el texto del listado). Una misma cosa puede
+/// Algo guardado en una carpeta. `key`: el id del cable, el código de la bandeja, el código
+/// del equipo (los equipos no tienen tabla: son el texto del listado) o el id de la bobina. Una misma cosa puede
 /// estar en varias carpetas, pero una sola vez en cada una.
 model SavedItem {
   id        String      @id @default(cuid())

@@ -39,7 +39,7 @@ test("de la ficha a la bandeja, y de la bandeja al buscador", async ({ page }) =
 
   await page.getByRole("link", { name: "Ver sus cables en el buscador" }).click();
   await expect(page).toHaveURL(new RegExp(`/cables\\?tray=${looseTray}`));
-  await expect(page.getByLabel("Bandeja (código)")).toHaveValue(looseTray);
+  await expect(page.getByLabel("Bandeja (código o parte)")).toHaveValue(looseTray);
   await expect(
     page.getByRole("table").getByRole("link", { name: code, exact: true }),
   ).toBeVisible();

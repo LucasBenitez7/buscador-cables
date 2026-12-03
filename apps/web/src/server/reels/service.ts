@@ -2,6 +2,7 @@ import "server-only";
 import { prisma, type ExcelKind, type Prisma } from "@cables/db";
 import {
   REEL_PAGE_SIZES,
+  cablesOfReelsNamed,
   createPullReelFinder,
   createReelMatcher,
   excelKindOfLevel,
@@ -10,6 +11,7 @@ import {
   pullCableCode,
   reelState,
   reelTotals,
+  reelsNamed,
   type CableLevel,
   type ReelCable,
   type ReelPendingEntry,
@@ -90,7 +92,7 @@ async function loadPulls(kind?: ExcelKind): Promise<ReelPullRef[]> {
  * file of a cable comes from its level; one without a level (created by the Excel) takes the
  * file of its last Excel event.
  */
-async function loadCables(): Promise<ReelCable[]> {
+async function loadCables(): Promise<(ReelCable & { reel: string | null })[]> {
   const rows = await prisma.$queryRaw<
     {
       id: string;
@@ -98,13 +100,14 @@ async function loadCables(): Promise<ReelCable[]> {
       level: CableLevel | null;
       excel_kind: ExcelKind | null;
       installationStatus: string;
+      reel: string | null;
       plannedReel: string | null;
       lengthM: Prisma.Decimal | null;
       cablesPerCircuit: number | null;
     }[]
   >`
     SELECT c."id", c."code", c."level", c."installationStatus"::text AS "installationStatus",
-      c."plannedReel", c."lengthM", c."cablesPerCircuit",
+      c."reel", c."plannedReel", c."lengthM", c."cablesPerCircuit",
       CASE WHEN c."level" IS NULL THEN (
         SELECT i."kind" FROM cable_event e JOIN excel_import i ON i."id" = e."excelImportId"
         WHERE e."cableId" = c."id" ORDER BY e."createdAt" DESC LIMIT 1
@@ -117,6 +120,7 @@ async function loadCables(): Promise<ReelCable[]> {
     code: row.code,
     kind: excelKindOfLevel(row.level) ?? row.excel_kind,
     installationStatus: row.installationStatus,
+    reel: row.reel,
     plannedReel: row.plannedReel,
     lengthM: toNumber(row.lengthM),
     cablesPerCircuit: row.cablesPerCircuit,
@@ -243,8 +247,8 @@ function searchable(reel: ReelRecord): string {
   );
 }
 
-/** «Bobinas»: the reels that match the search, a page of them. */
-export async function searchReels(search: ReelsSearch): Promise<ReelListResult> {
+/** Every reel that matches the search of «Bobinas», in its order, and the days of the Excel. */
+async function matchReels(search: ReelsSearch) {
   const [reels, pulls, cables, dates] = await Promise.all([
     loadReels(search.kind ? { kind: search.kind } : {}),
     loadPulls(search.kind),
@@ -285,7 +289,12 @@ export async function searchReels(search: ReelsSearch): Promise<ReelListResult> 
       );
     items.sort((a, b) => Number(exact(b)) - Number(exact(a)));
   }
+  return { items, dates };
+}
 
+/** «Bobinas»: the reels that match the search, a page of them. */
+export async function searchReels(search: ReelsSearch): Promise<ReelListResult> {
+  const { items, dates } = await matchReels(search);
   const size = search.size ?? REEL_PAGE_SIZES[0];
   const pageCount = Math.max(1, Math.ceil(items.length / size));
   const page = Math.min(search.page ?? 1, pageCount);
@@ -326,17 +335,19 @@ export type ReelDetail = {
   pending: ReelPendingEntry[];
   /** Other reels with its factory name: pieces of one drum. */
   sameDrum: { id: string; tag: string | null }[];
+  /**
+   * A name of it that no other reel has, for «Ver sus cables en el buscador» (the «Bobina»
+   * filter); null when every name it has is shared.
+   */
+  searchName: string | null;
 };
 
 /** One reel with its pullings and pending cables; null when it does not exist (or no longer). */
 export async function getReel(id: string): Promise<ReelDetail | null> {
   const reel = await prisma.reel.findUnique({ where: { id }, select: REEL_SELECT });
   if (!reel) return null;
-  const [reels, pulls, cables] = await Promise.all([
-    loadReels({ kind: reel.kind }),
-    loadPulls(reel.kind),
-    loadCables(),
-  ]);
+  const [all, pulls, cables] = await Promise.all([loadReels(), loadPulls(reel.kind), loadCables()]);
+  const reels = all.filter((other) => other.kind === reel.kind);
   const matched = matchAll(reels, pulls, cables);
   const own = matched.pulls.get(reel.id) ?? [];
   const pending = matched.pending.get(reel.id) ?? [];
@@ -376,7 +387,25 @@ export async function getReel(id: string): Promise<ReelDetail | null> {
         : reels
             .filter((other) => other.id !== reel.id && other.drum === reel.drum)
             .map((other) => ({ id: other.id, tag: other.tag })),
+    // La solicitud primero: es como la llaman en obra y la que se ve en «Bobinas».
+    searchName:
+      [reel.request, reel.tag, reel.drum, reel.code].find((name) => {
+        if (name === null) return false;
+        const named = reelsNamed(all, name);
+        return named.length === 1 && named[0]!.id === reel.id;
+      }) ?? null,
   };
+}
+
+/**
+ * «Seleccionar todas» in «Bobinas»: every reel that matches the search (a few hundred at most:
+ * the Excel brings them all), each with the name it is copied and printed with.
+ */
+export async function searchReelChoices(
+  search: ReelsSearch,
+): Promise<{ key: string; label: string }[]> {
+  const { items } = await matchReels(search);
+  return items.map((item) => ({ key: item.id, label: reelLabel(item) }));
 }
 
 /** «26 · EJ-DRUM 10»: the number on the reel and its site name. */
@@ -438,4 +467,25 @@ export async function reelLinksOfCable(cable: {
     ...new Set(createReelMatcher(reels)(kind, cable.plannedReel).flatMap((match) => match.reelIds)),
   ];
   return { real: real.map(link), planned: planned.map(link) };
+}
+
+/**
+ * The reels the «Bobina» filter of «Cables» names (`reelsNamed`), for the notice above the
+ * list: one links to its page; several, to «Bobinas» with the same search.
+ */
+export async function reelsNamedBy(text: string): Promise<(CableReelLink & { kind: ExcelKind })[]> {
+  const reels = await loadReels();
+  return reelsNamed(reels, text)
+    .sort((a, b) => a.kind.localeCompare(b.kind) || natural.compare(reelLabel(a), reelLabel(b)))
+    .map((reel) => ({ id: reel.id, label: reelLabel(reel), kind: reel.kind }));
+}
+
+/**
+ * The cables of the «Bobina» filter of «Cables» (`cablesOfReelsNamed`): pulled from the reels
+ * the text names or planned for them, as their pages show them. Any name of a reel works: the
+ * number, the drum or the request that «Bobinas» shows.
+ */
+export async function cableIdsOfReel(text: string): Promise<string[]> {
+  const [reels, pulls, cables] = await Promise.all([loadReels(), loadPulls(), loadCables()]);
+  return [...cablesOfReelsNamed({ text, reels, pulls, cables })];
 }
