@@ -20,7 +20,7 @@ const cable = (key: string) => ({ kind: "CABLE" as const, key });
 
 beforeEach(async () => {
   await prisma.$executeRawUnsafe(
-    'TRUNCATE "saved_item", "saved_folder", "cable_event", "cable", "tray", "user" CASCADE',
+    'TRUNCATE "saved_item", "saved_folder", "reel_pull", "reel", "excel_import", "cable_event", "cable", "tray", "user" CASCADE',
   );
   await prisma.user.createMany({
     data: [
@@ -109,6 +109,7 @@ describe("saveItems", () => {
       CABLE: 1,
       TRAY: 1,
       EQUIPMENT: 1,
+      REEL: 0,
     });
   });
 
@@ -157,6 +158,75 @@ describe("saveItems", () => {
     expect((await getFolder("juan", id))?.cables).toEqual([
       expect.objectContaining({ code: "99XAT10W2010", deleted: true }),
     ]);
+  });
+});
+
+describe("saveItems: reels", () => {
+  async function reels() {
+    const excel = await prisma.excelImport.create({
+      data: {
+        kind: "ELECTRICAL",
+        excelDate: new Date("2026-11-16"),
+        fileName: "estado.xlsx",
+        uploadedById: "juan",
+        rowCount: 0,
+        ignored: [],
+        status: "APPLIED",
+      },
+    });
+    const stamp = { kind: "ELECTRICAL" as const, importId: excel.id, excelDate: excel.excelDate };
+    await prisma.reel.createMany({
+      data: [
+        {
+          ...stamp,
+          id: "r26",
+          key: "T:26",
+          tag: "26",
+          request: "EJ-DRUM 10",
+          description: "EJ 1x400",
+          tracked: true,
+        },
+        { ...stamp, id: "r27", key: "T:27", tag: "27", tracked: true },
+      ],
+    });
+  }
+
+  it("saves reels and shows each with its names, its file and its cable", async () => {
+    await reels();
+    const { id } = await createFolder("juan", "Bobinas del lunes");
+
+    const result = await save("juan", {
+      refs: [
+        { kind: "REEL", key: "r27" },
+        { kind: "REEL", key: "r26" },
+        { kind: "REEL", key: "no-existe" },
+      ],
+      add: [id],
+    });
+
+    expect(result).toEqual({ saved: 2, folders: ["Bobinas del lunes"] });
+    expect((await getFolder("juan", id))?.reels).toEqual([
+      expect.objectContaining({
+        id: "r26",
+        label: "26 · EJ-DRUM 10",
+        detail: "Eléctrico · EJ 1x400",
+        gone: false,
+      }),
+      expect.objectContaining({ id: "r27", label: "27", detail: "Eléctrico", gone: false }),
+    ]);
+    expect((await listFolders("juan"))[0]).toMatchObject({ counts: { REEL: 2 }, total: 2 });
+  });
+
+  it("keeps showing a reel the Excel no longer brings, so that it can be taken out", async () => {
+    await reels();
+    const { id } = await createFolder("juan", "A");
+    await save("juan", { refs: [{ kind: "REEL", key: "r27" }], add: [id] });
+    await prisma.reel.delete({ where: { id: "r27" } });
+
+    const [gone] = (await getFolder("juan", id))!.reels;
+    expect(gone).toMatchObject({ id: "r27", gone: true, label: "Bobina que ya no está" });
+    await moveItems("juan", { folderId: id, itemIds: [gone!.itemId] });
+    expect((await getFolder("juan", id))?.reels).toEqual([]);
   });
 });
 

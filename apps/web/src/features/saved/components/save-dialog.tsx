@@ -2,7 +2,7 @@
 
 import { BookmarkIcon } from "lucide-react";
 import { useId, useState, useTransition, type FormEvent, type ReactNode } from "react";
-import type { SavedKind, SavedRef } from "@cables/shared";
+import { SAVED_KIND_LABELS, type SavedKind, type SavedRef } from "@cables/shared";
 import { SECTION_LINK } from "@/components/detail";
 import { useChosen } from "@/components/selection";
 import { Button } from "@/components/ui/button";
@@ -184,19 +184,40 @@ export function SaveRecordButton({
   );
 }
 
-/** «Añadir a carpetas» in the bar of what is chosen in a list (fase 15). */
-export function SaveChosenButton({ kind }: { kind: SavedKind }) {
+/**
+ * «Añadir a carpetas» in the bar of what is chosen in a list (fase 15). The key of each row is
+ * what is saved; `keys` gives it when the rows are something else (the pullings of a reel
+ * save their cables), and a row it leaves out is not saved (a pulling of a cable the web does
+ * not have).
+ */
+export function SaveChosenButton({
+  kind,
+  keys,
+}: {
+  kind: SavedKind;
+  keys?: Record<string, string>;
+}) {
   const { items, notify } = useChosen();
-  const noun = kind === "CABLE" ? "cables" : kind === "TRAY" ? "bandejas" : "equipos";
+  const noun = SAVED_KIND_LABELS[kind].plural.toLowerCase();
+  const refs = [
+    ...new Set(
+      items.flatMap((item) => {
+        const key = keys ? keys[item.key] : item.key;
+        return key === undefined ? [] : [key];
+      }),
+    ),
+  ].map((key) => ({ kind, key }));
+  const one =
+    refs.length === 1
+      ? items.find((item) => (keys?.[item.key] ?? item.key) === refs[0]!.key)
+      : null;
   return (
     <SaveDialog
-      refs={items.map((item) => ({ kind, key: item.key }))}
-      what={
-        items.length === 1 ? items[0]!.label : `${items.length.toLocaleString("es-ES")} ${noun}`
-      }
+      refs={refs}
+      what={one ? one.label : `${refs.length.toLocaleString("es-ES")} ${noun}`}
       onSaved={notify}
       trigger={(open) => (
-        <Button type="button" variant="outline" disabled={items.length === 0} onClick={open}>
+        <Button type="button" variant="outline" disabled={refs.length === 0} onClick={open}>
           <BookmarkIcon aria-hidden />
           Añadir a carpetas
         </Button>

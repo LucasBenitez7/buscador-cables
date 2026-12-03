@@ -2,16 +2,17 @@ import { z } from "zod";
 import { HIDDEN_CHARACTERS_MESSAGE, isCleanLine } from "./text";
 
 /**
- * Guardados (fase 16): carpetas de una persona, de un solo nivel, con cables, bandejas y
- * equipos. Una misma cosa puede estar en varias carpetas.
+ * Guardados (fase 16): carpetas de una persona, de un solo nivel, con cables, bandejas,
+ * equipos y bobinas. Una misma cosa puede estar en varias carpetas.
  */
-export const SAVED_KINDS = ["CABLE", "TRAY", "EQUIPMENT"] as const;
+export const SAVED_KINDS = ["CABLE", "TRAY", "EQUIPMENT", "REEL"] as const;
 export type SavedKind = (typeof SAVED_KINDS)[number];
 
 export const SAVED_KIND_LABELS: Record<SavedKind, { singular: string; plural: string }> = {
   CABLE: { singular: "cable", plural: "Cables" },
   TRAY: { singular: "bandeja", plural: "Bandejas" },
   EQUIPMENT: { singular: "equipo", plural: "Equipos" },
+  REEL: { singular: "bobina", plural: "Bobinas" },
 };
 
 /** Most folders one person can have, and most things one folder can hold. */
@@ -35,7 +36,7 @@ export const createSavedFolderSchema = z.object({ name: savedFolderNameSchema })
 export const renameSavedFolderSchema = z.object({ id, name: savedFolderNameSchema });
 export const deleteSavedFolderSchema = z.object({ id });
 
-/** What is saved: the cable id, the tray code or the equipment tag. */
+/** What is saved: the cable id, the tray code, the equipment tag or the reel id. */
 export const savedRefSchema = z.object({
   kind: z.enum(SAVED_KINDS),
   key: z.string().trim().min(1).max(120),

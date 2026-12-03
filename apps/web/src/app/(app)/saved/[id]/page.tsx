@@ -33,7 +33,10 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   return { title: folder ? folder.name : "Carpeta" };
 }
 
-/** One folder of «Guardados»: its cables, trays and equipment, to open, copy, move or remove. */
+/**
+ * One folder of «Guardados»: its cables, trays, equipment and reels, to open, copy, move or
+ * remove.
+ */
 export default async function SavedFolderPage({ params }: { params: Params }) {
   const user = await requireUser();
   const folder = await loadFolder((await params).id);
@@ -41,9 +44,11 @@ export default async function SavedFolderPage({ params }: { params: Params }) {
   const others = (await listFolders(user.id))
     .filter((other) => other.id !== folder.id)
     .map(({ id, name }) => ({ id, name }));
-  const empty = folder.cables.length + folder.trays.length + folder.equipment.length === 0;
+  const empty =
+    folder.cables.length + folder.trays.length + folder.equipment.length + folder.reels.length ===
+    0;
 
-  // Las tres cajas eligen igual: la clave es el id de lo guardado; se copia el código.
+  // Las cuatro cajas eligen igual: la clave es el id de lo guardado; se copia el código.
   const list = (title: string, items: { itemId: string; code: string }[], rows: ReactNode) => (
     <SelectionProvider
       title={`${folder.name} · ${title.toLowerCase()}`}
@@ -171,6 +176,30 @@ export default async function SavedFolderPage({ params }: { params: Params }) {
                 <p className="text-muted-foreground text-xs">
                   {equipment.cables} {equipment.cables === 1 ? "cable" : "cables"}
                 </p>
+              </li>
+            )),
+          )
+        : null}
+
+      {folder.reels.length > 0
+        ? list(
+            "Bobinas",
+            folder.reels.map((reel) => ({ ...reel, code: reel.label })),
+            folder.reels.map((reel) => (
+              <li key={reel.itemId} className="space-y-0.5 px-3 py-2 text-sm">
+                <div className="flex items-center gap-2">
+                  <SelectCheckbox item={{ key: reel.itemId, label: reel.label }} />
+                  {reel.gone ? (
+                    <span className="text-muted-foreground">{reel.label}</span>
+                  ) : (
+                    <Link href={`/reels/${reel.id}`} className={CODE_LINK}>
+                      {reel.label}
+                    </Link>
+                  )}
+                </div>
+                {reel.detail ? (
+                  <p className="text-muted-foreground text-xs break-words">{reel.detail}</p>
+                ) : null}
               </li>
             )),
           )
