@@ -24,6 +24,7 @@ import { usePendingNavigation } from "@/components/pending-list";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { SearchInput } from "@/components/ui/search-input";
 import { NativeSelect } from "@/components/ui/native-select";
 import { SearchableSelect, toOptions } from "@/components/searchable-select";
 import { SearchHistoryInput } from "@/features/search-history/components/search-history-input";
@@ -195,8 +196,8 @@ export function SearchFilters({ search, options }: Props) {
               ))}
             </Select>
           </Filter>
-          <Filter label="Bandeja (código)" htmlFor="tray">
-            <Input
+          <Filter label="Bandeja (código o parte)" htmlFor="tray">
+            <SearchInput
               id="tray"
               name="tray"
               defaultValue={search.tray ?? ""}
@@ -229,7 +230,7 @@ export function SearchFilters({ search, options }: Props) {
           </summary>
           <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
             <Filter label="Equipo (exacto, en origen o destino)" htmlFor="equipment">
-              <Input
+              <SearchInput
                 id="equipment"
                 name="equipment"
                 defaultValue={search.equipment ?? ""}
@@ -239,12 +240,12 @@ export function SearchFilters({ search, options }: Props) {
                 className="font-mono uppercase"
               />
             </Filter>
-            <Filter label="Bobina" htmlFor="reel">
-              <Input
+            <Filter label="Bobina (real o estimada)" htmlFor="reel">
+              <SearchInput
                 id="reel"
                 name="reel"
                 defaultValue={search.reel ?? ""}
-                placeholder="Número de bobina"
+                placeholder="Número, drum o solicitud"
                 autoComplete="off"
                 spellCheck={false}
               />
