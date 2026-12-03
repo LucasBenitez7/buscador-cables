@@ -43,7 +43,10 @@ export function CreateUserForm({ roles }: { roles: RoleOption[] }) {
   }
 
   return (
-    <form onSubmit={onSubmit} className="grid gap-4 rounded-lg border p-4 sm:grid-cols-2">
+    <form
+      onSubmit={onSubmit}
+      className="grid grid-cols-1 gap-4 rounded-lg border p-4 sm:grid-cols-2"
+    >
       <div className="space-y-2">
         <Label htmlFor="name">Nombre</Label>
         <Input id="name" {...field("name")} required />

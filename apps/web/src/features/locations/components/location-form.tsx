@@ -37,7 +37,7 @@ export function LocationForm(props: Props) {
   return (
     <form
       action={formAction}
-      className="bg-muted/40 grid gap-3 rounded-lg border p-3 sm:grid-cols-[1fr_10rem_auto]"
+      className="bg-muted/40 grid grid-cols-1 gap-3 rounded-lg border p-3 sm:grid-cols-[minmax(0,1fr)_10rem_auto]"
     >
       {props.mode === "create" ? (
         <>

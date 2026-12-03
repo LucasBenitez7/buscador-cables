@@ -237,7 +237,8 @@ function Ends({ cable }: { cable: CableSearchItem }) {
           <dt className="text-muted-foreground text-[0.65rem] font-medium tracking-wide uppercase">
             {label}
           </dt>
-          <dd className="min-w-0">
+          {/* Un código de equipo sin espacios se parte antes que ensanchar la tarjeta. */}
+          <dd className="min-w-0 break-words">
             {equipment ? <EquipmentLink equipment={equipment} className="font-medium" /> : null}
             {location ? (
               <span className={equipment ? "text-muted-foreground block text-xs" : "block"}>

@@ -296,7 +296,7 @@ export function CableActions({
               offered={offered}
               idPrefix={panelId}
               onPick={openDialog}
-              className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4"
+              className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4"
             />
           </div>
           {/* En el móvil, a todo el ancho; en el escritorio, un botón normal a la derecha. */}

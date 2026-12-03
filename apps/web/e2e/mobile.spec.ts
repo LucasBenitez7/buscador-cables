@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import { CABLES, SEARCH_QUERY, storageStatePath } from "./support/data";
 import { openActions, openCable } from "./support/cables";
 
@@ -86,6 +86,24 @@ test("en las tarjetas se eligen cables y la barra de abajo los copia", async ({ 
   await expect(bar.getByRole("status")).toHaveText("1 elegido");
   await expect(bar.getByRole("button", { name: "Copiar" })).toBeInViewport();
   await expect(bar.getByRole("button", { name: "Imprimir" })).toBeInViewport();
+});
+
+const pageOverflow = (page: Page) =>
+  page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+
+// Regresión: en el buscador del inicio, la descripción larga de un cable (en una línea, con «…»)
+// ensanchaba la rejilla de resultados y la página; en las tarjetas, un equipo largo sin espacios.
+test("una descripción o un equipo largos no ensanchan la página", async ({ page }) => {
+  const { code, description } = CABLES.mobile;
+  await page.goto("/");
+  await page.getByRole("searchbox", { name: "Buscar", exact: true }).fill(code);
+  const result = page.getByRole("region", { name: "Búsqueda" }).getByText(description);
+  await expect(result).toBeVisible();
+  expect(await pageOverflow(page), "el inicio se sale de la pantalla").toBeLessThanOrEqual(0);
+
+  await page.goto(`/cables?q=${code}`);
+  await expect(page.getByRole("link", { name: CABLES.mobile.ends[0] })).toBeVisible();
+  expect(await pageOverflow(page), "«Cables» se sale de la pantalla").toBeLessThanOrEqual(0);
 });
 
 // Regresión: en «Desviación», las tablas de la rejilla («Por nivel», «Por área») ensanchaban la

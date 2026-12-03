@@ -187,7 +187,7 @@ function PreviewRow({
         {row.conflict?.again ? <Badge variant="warning">Ya pendiente de revisar</Badge> : null}
       </div>
       {row.conflict ? (
-        <dl className="border-warning/40 bg-warning/10 grid grid-cols-1 gap-x-4 gap-y-1 rounded-md border px-3 py-2 text-sm sm:grid-cols-[auto_1fr]">
+        <dl className="border-warning/40 bg-warning/10 grid grid-cols-1 gap-x-4 gap-y-1 rounded-md border px-3 py-2 text-sm sm:grid-cols-[auto_minmax(0,1fr)]">
           <dt className="text-muted-foreground">En la web</dt>
           <dd>
             <span className="font-medium">{row.conflict.web}</span>

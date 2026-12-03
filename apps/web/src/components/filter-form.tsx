@@ -80,7 +80,7 @@ export function FilterForm({ action, label, fields, keep = {}, active = false, a
       {Object.entries(keep).map(([name, value]) => (
         <input key={name} type="hidden" name={name} value={value} />
       ))}
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
         {fields.map((field, index) => {
           const id = `filter-${action.replace(/\W+/g, "-")}-${field.name}`;
           return (

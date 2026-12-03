@@ -259,7 +259,7 @@ export function CableWiring({ cableId, version, wires, jumpers, equipment, canEd
       <div
         role="group"
         aria-label="Filtrar y ordenar los hilos"
-        className="bg-card grid gap-3 rounded-lg border p-3 sm:grid-cols-3"
+        className="bg-card grid grid-cols-1 gap-3 rounded-lg border p-3 sm:grid-cols-3"
       >
         <div className="space-y-1.5">
           <Label htmlFor={`${switchId}-query`}>Buscar hilo o borna</Label>

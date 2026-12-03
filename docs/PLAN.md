@@ -1164,6 +1164,8 @@ Decisiones:
 - [x] Historial de búsquedas en los buscadores de inicio, cables, bandejas, equipos, bobinas y
       ubicaciones: tocar una la busca, la flecha la pone en el buscador y la ✕ la quita.
 - [x] Se ven 6 búsquedas recientes, y cada buscador tiene su ✕ para borrar lo escrito.
+- [x] Los textos largos no ensanchan la página en el móvil, y los filtros con buscador tienen
+      borde de foco al abrirse y ✕ para borrar lo escrito.
 
 ---
 

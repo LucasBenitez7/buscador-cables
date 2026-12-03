@@ -60,7 +60,7 @@ export default async function AdminUsersPage({ searchParams }: { searchParams: S
         </p>
       ) : null}
 
-      <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_20rem]">
+      <div className="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_20rem]">
         <div className="space-y-8">
           <PendingListProvider>
             <section className="space-y-3">

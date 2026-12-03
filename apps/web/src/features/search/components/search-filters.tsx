@@ -91,7 +91,7 @@ export function SearchFilters({ search, options }: Props) {
       aria-label="Buscar cables"
       className="bg-card space-y-4 rounded-lg border p-4"
     >
-      <div className="grid items-end gap-3 md:grid-cols-[minmax(0,2fr)_repeat(3,minmax(0,1fr))_auto]">
+      <div className="grid grid-cols-1 items-end gap-3 md:grid-cols-[minmax(0,2fr)_repeat(3,minmax(0,1fr))_auto]">
         <div className="min-w-0 space-y-1.5">
           <Label htmlFor="q">Código, equipo o descripción</Label>
           <SearchHistoryInput
@@ -127,7 +127,12 @@ export function SearchFilters({ search, options }: Props) {
           />
         </Button>
         {/* Los estados: a la vista en el portátil; en el móvil, al desplegar "Filtros". */}
-        <div className={cn("gap-3 sm:grid-cols-2 md:contents", expanded ? "grid" : "hidden")}>
+        <div
+          className={cn(
+            "gap-3 sm:grid-cols-2 md:contents",
+            expanded ? "grid grid-cols-1" : "hidden",
+          )}
+        >
           <Filter label="Instalación" htmlFor="installation">
             <Select id="installation" name="installation" defaultValue={search.installation}>
               {INSTALLATION_STATUSES.map((status) => (
@@ -171,7 +176,7 @@ export function SearchFilters({ search, options }: Props) {
             emptyLabel="Todos"
           />
         </Filter>
-        <div className="grid gap-3 sm:grid-cols-2 md:grid-cols-3">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 md:grid-cols-3">
           <Filter label="Tipo" htmlFor="type">
             <SearchableSelect
               id="type"
@@ -222,7 +227,7 @@ export function SearchFilters({ search, options }: Props) {
               className="size-4 transition-transform group-open:rotate-180 motion-safe:duration-200"
             />
           </summary>
-          <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
             <Filter label="Equipo (exacto, en origen o destino)" htmlFor="equipment">
               <Input
                 id="equipment"
@@ -290,7 +295,7 @@ export function SearchFilters({ search, options }: Props) {
               Movimientos{" "}
               <span className="text-muted-foreground font-normal">(quién, qué, cuándo)</span>
             </legend>
-            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
               <Filter label="Quién" htmlFor="actor">
                 <SearchableSelect
                   id="actor"

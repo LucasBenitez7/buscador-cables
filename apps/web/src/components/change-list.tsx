@@ -25,7 +25,7 @@ function Value({ href, children }: { href?: string; children: ReactNode }) {
 export function ChangeList({ changes }: { changes: readonly Change[] }) {
   if (changes.length === 0) return null;
   return (
-    <dl className="bg-muted/40 grid grid-cols-1 gap-x-4 gap-y-1 rounded-md px-3 py-2 text-xs sm:grid-cols-[auto_1fr]">
+    <dl className="bg-muted/40 grid grid-cols-1 gap-x-4 gap-y-1 rounded-md px-3 py-2 text-xs sm:grid-cols-[auto_minmax(0,1fr)]">
       {changes.map((change) => (
         <div key={change.field} className="contents">
           {/* Los estados se explican solos: sin su nombre a la vista (sí para los lectores). */}
