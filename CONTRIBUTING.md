@@ -126,47 +126,33 @@ gh release create vX.Y.Z --verify-tag --title "vX.Y.Z" --notes "..."
 
 ### Versiones publicadas
 
-| Tag       | PR a `main` | Qué trae                                                            |
-| --------- | ----------- | ------------------------------------------------------------------- |
-| `v0.1.0`  | —           | Fase 0: fundamentos del repositorio                                 |
-| `v0.2.0`  | —           | Fase 1: autenticación y usuarios                                    |
-| `v1.0.0`  | #35         | Primer despliegue en producción (fases 2 a 10)                      |
-| `v1.1.0`  | #49         | Fase 11: conexionado (salió junto con la fase 12)                   |
-| `v1.2.0`  | #49         | Fase 12: roles y permisos desde la web                              |
-| `v1.2.1`  | #53         | Listas más claras, carga visible e historial desde el 17/11         |
-| `v1.2.2`  | #55         | Funciones en Frankfurt, barra de carga y «Cargando…» en la ficha    |
-| `v1.2.3`  | #59         | Copia de seguridad diaria de la base y reglas de trabajo ordenadas  |
-| `v1.6.0`  | #66         | Fases 13 a 16: uso en campo, Excel del día, listados y guardados    |
-| `v1.7.0`  | #68         | Fase 17: repaso de la interfaz y metros                             |
-| `v1.7.1`  | #71         | Sesión semanal, listas sin saltos y repaso tras la fase 17          |
-| `v1.8.0`  | #74         | «Mi cuenta» y nada de correos como nombre                           |
-| `v1.8.1`  | #77         | «Metros» bien en el móvil, con la cabecera de las tablas a la vista |
-| `v1.8.2`  | #80         | Excel aplicado a los tramos, cables en paralelo y conexiones de L1  |
-| `v1.8.3`  | #83         | «Excel del día» más claro: el más reciente y el avance al aplicar   |
-| `v1.9.0`  | #90         | Bobina estimada y real en la ficha, y visitas con Vercel Analytics  |
-| `v1.10.0` | #96         | Fases 18 y 19: bobinas, dónde está cada equipo y red marks          |
-| `v1.10.1` | #99         | Menú más holgado, con «Excel» en Gestión                            |
-| `v1.10.2` | #103        | Teselas de los planos en la caché del navegador y cross-spawn 7.1.2 |
-| `v1.11.0` | #107        | Solicitudes de cuenta (ignorar, bloquear) e historial de búsquedas  |
+| Tag       | PR a `main` | Qué trae                                                             |
+| --------- | ----------- | -------------------------------------------------------------------- |
+| `v0.1.0`  | —           | Fase 0: fundamentos del repositorio                                  |
+| `v0.2.0`  | —           | Fase 1: autenticación y usuarios                                     |
+| `v1.0.0`  | #35         | Primer despliegue en producción (fases 2 a 10)                       |
+| `v1.1.0`  | #49         | Fase 11: conexionado (salió junto con la fase 12)                    |
+| `v1.2.0`  | #49         | Fase 12: roles y permisos desde la web                               |
+| `v1.2.1`  | #53         | Listas más claras, carga visible e historial desde el 17/11          |
+| `v1.2.2`  | #55         | Funciones en Frankfurt, barra de carga y «Cargando…» en la ficha     |
+| `v1.2.3`  | #59         | Copia de seguridad diaria de la base y reglas de trabajo ordenadas   |
+| `v1.6.0`  | #66         | Fases 13 a 16: uso en campo, Excel del día, listados y guardados     |
+| `v1.7.0`  | #68         | Fase 17: repaso de la interfaz y metros                              |
+| `v1.7.1`  | #71         | Sesión semanal, listas sin saltos y repaso tras la fase 17           |
+| `v1.8.0`  | #74         | «Mi cuenta» y nada de correos como nombre                            |
+| `v1.8.1`  | #77         | «Metros» bien en el móvil, con la cabecera de las tablas a la vista  |
+| `v1.8.2`  | #80         | Excel aplicado a los tramos, cables en paralelo y conexiones de L1   |
+| `v1.8.3`  | #83         | «Excel del día» más claro: el más reciente y el avance al aplicar    |
+| `v1.9.0`  | #90         | Bobina estimada y real en la ficha, y visitas con Vercel Analytics   |
+| `v1.10.0` | #96         | Fases 18 y 19: bobinas, dónde está cada equipo y red marks           |
+| `v1.10.1` | #99         | Menú más holgado, con «Excel» en Gestión                             |
+| `v1.10.2` | #103        | Teselas de los planos en la caché del navegador y cross-spawn 7.1.2  |
+| `v1.11.0` | #107        | Solicitudes de cuenta (ignorar, bloquear) e historial de búsquedas   |
+| `v1.11.1` | #112        | Búsquedas recientes, ✕ en los buscadores y textos largos en el móvil |
+| `v1.12.0` | #114        | Filtro de bobina por cualquier nombre, seleccionar y guardar bobinas |
 
-### Pendiente de publicar (anotado el 2026-12-03)
-
-Se trabajó desde el móvil, sin acceso para publicar tags ni borrar ramas. Las dos versiones ya
-están en `main` y en producción; solo falta publicarlas. Quien retome, en este orden y con el
-OK del responsable (`git fetch` antes):
-
-1. **`v1.11.1`** sobre `5078d9b` (merge de #112), no sobre el `main` actual:
-   `git tag -a v1.11.1 5078d9b -m "v1.11.1: …"`, `git push origin v1.11.1` y su GitHub Release
-   con las notas de la descripción de #112.
-2. **`v1.12.0`** sobre `12721d6` (merge de #114, release de #113): el mismo proceso, con las
-   notas de la descripción de #114. Trajo la migración `20261203100000_saved_reels`, que Vercel
-   ya aplicó al desplegar.
-3. Añadir las dos filas a la tabla de arriba: `v1.11.1` · #112 · «Búsquedas recientes, ✕ en
-   los buscadores y textos largos en el móvil»; `v1.12.0` · #114 · «Filtro de bobina por
-   cualquier nombre, seleccionar y guardar bobinas».
-4. Borrar en GitHub las ramas `fix/reel-filter-selection`, `claude/nifty-feynman-71zdop` y
-   `docs/pending-tags`.
-5. Borrar esta sección (en el mismo PR de docs de las filas).
+Los PR #38, #43, #51 y #110 llevaron mejoras a producción sin tag propio; quedan incluidas en la
+versión siguiente.
 
 ## Commits — Conventional Commits (en inglés)
 
