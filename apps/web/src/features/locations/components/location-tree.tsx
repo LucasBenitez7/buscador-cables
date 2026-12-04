@@ -339,7 +339,7 @@ function TreeItem({
                   <DropdownMenuTrigger asChild>
                     <Button
                       size="xs"
-                      variant="ghost"
+                      variant="outline"
                       className="md:pointer-fine:hidden"
                       aria-label={`Acciones de ${node.name}`}
                     >
