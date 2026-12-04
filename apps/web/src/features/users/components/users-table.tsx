@@ -198,7 +198,7 @@ function UserRowView({
               <DropdownMenuTrigger asChild>
                 <Button
                   size="sm"
-                  variant="ghost"
+                  variant="outline"
                   disabled={pending}
                   aria-label={`Más acciones con la solicitud de ${user.name}`}
                 >
