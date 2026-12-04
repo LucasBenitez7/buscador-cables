@@ -150,6 +150,7 @@ gh release create vX.Y.Z --verify-tag --title "vX.Y.Z" --notes "..."
 | `v1.11.0` | #107        | Solicitudes de cuenta (ignorar, bloquear) e historial de búsquedas   |
 | `v1.11.1` | #112        | Búsquedas recientes, ✕ en los buscadores y textos largos en el móvil |
 | `v1.12.0` | #114        | Filtro de bobina por cualquier nombre, seleccionar y guardar bobinas |
+| `v1.12.1` | #120        | Botón de tres puntitos más visible y dependencias al día             |
 
 Los PR #38, #43, #51 y #110 llevaron mejoras a producción sin tag propio; quedan incluidas en la
 versión siguiente.
